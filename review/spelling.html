@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>lipi-dṛṣṭi spelling review</title>
+<meta name="description" content="Review spelling normalisations together, one word family at a time. StotraSamhita.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="lipi-dṛṣṭi">
+<meta property="og:title" content="lipi-dṛṣṭi · spelling review">
+<meta property="og:description" content="Review spelling normalisations together, one word family at a time. Sign in with GitHub to help. StotraSamhita.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23b5562b'/%3E%3Ctext x='32' y='46' font-size='40' text-anchor='middle' fill='%23fff' font-family='serif'%3E%E0%A4%B2%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Serif+Tamil:wght@400;600&family=Noto+Serif+Devanagari:wght@400;600&display=swap">
+<style>
+/* One review column: a sticky toolbar of filters over a list of spelling rows. Each row is a family of
+   spellings, the proposed spelling (editable) and a sample sentence before and after. */
+:root {
+  --paper: #f5f3f0; --surface: #ffffff; --ink: #231c17; --muted: #6b6058; --line: #e3ddd6;
+  --accent: #8a3a12; --accent-ink: #ffffff;
+  --ok: #1d7a4b; --ok-bg: #e2f3ea; --no: #b3322e; --no-bg: #f9e4e2; --doubt: #7d45b0; --doubt-bg: #f1e8f9;
+  --del: #f6d9d6; --del-ink: #8a1f1a; --ins: #d7efe1; --ins-ink: #145c36;
+  --tamil: "Noto Serif Tamil", "Latha", serif;
+  --deva: "Noto Serif Devanagari", serif;
+  --ui: "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #17130f; --surface: #211b16; --ink: #efe8e1; --muted: #a9998b; --line: #3a312a;
+    --accent: #f0a070; --accent-ink: #17130f;
+    --ok: #67cf96; --ok-bg: #173226; --no: #ff8279; --no-bg: #3a1b1a; --doubt: #c39ae9; --doubt-bg: #2e2238;
+    --del: #4a2422; --del-ink: #ffc9c3; --ins: #1b3f2c; --ins-ink: #bff0d3;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #17130f; --surface: #211b16; --ink: #efe8e1; --muted: #a9998b; --line: #3a312a;
+  --accent: #f0a070; --accent-ink: #17130f;
+  --ok: #67cf96; --ok-bg: #173226; --no: #ff8279; --no-bg: #3a1b1a; --doubt: #c39ae9; --doubt-bg: #2e2238;
+  --del: #4a2422; --del-ink: #ffc9c3; --ins: #1b3f2c; --ins-ink: #bff0d3;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--ui); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper); }
+button, input { font: inherit; color: inherit; }
+.wrap { max-width: 980px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 14px 80px; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 13.5px; color: var(--muted); }
+.top a { color: inherit; }
+.top .who { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.top .bad { color: var(--no); }
+.link { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }
+h1 { font-size: 22px; font-weight: 600; margin: 12px 0 0; text-wrap: balance; }
+.sub { color: var(--muted); margin: 4px 0 0; font-size: 14px; max-width: 72ch; }
+.sub b { color: var(--ink); font-weight: 600; }
+.tally { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 14px 0 0; font-variant-numeric: tabular-nums; }
+.tally span b { font-weight: 600; }
+.t-ok { color: var(--ok); } .t-no { color: var(--no); } .t-doubt { color: var(--doubt); } .t-pend { color: var(--muted); }
+.bar-meter { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; display: flex; margin-top: 8px; }
+.bar-meter i { display: block; height: 100%; }
+.bar-meter .m-ok { background: var(--ok); } .bar-meter .m-no { background: var(--no); } .bar-meter .m-doubt { background: var(--doubt); }
+
+.tools { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--paper);
+  padding-block: 12px; border-bottom: 1px solid var(--line); margin-top: 16px;
+  display: flex; flex-direction: column; gap: 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px;
+  padding: 4px 11px; font: 500 13px var(--ui); cursor: pointer; font-variant-numeric: tabular-nums; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.chip small { opacity: .7; margin-left: 4px; font-weight: 400; }
+.row2 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#q { flex: 1 1 220px; min-width: 0; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--surface); color: var(--ink); font: 15px var(--tamil); }
+.btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 6px;
+  padding: 6px 12px; font: 500 14px var(--ui); cursor: pointer; }
+.btn:hover { border-color: var(--muted); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.ok { color: var(--ok); } .btn.no { color: var(--no); } .btn.doubt { color: var(--doubt); }
+.btn.arm { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.shown { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; margin-left: auto; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.keys { color: var(--muted); font-size: 12.5px; }
+kbd { font: 11.5px var(--mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; }
+.store { font-size: 12.5px; color: var(--muted); }
+.store.bad { color: var(--no); font-weight: 600; }
+
+.notice { margin-top: 12px; padding: 10px 12px; border-radius: 6px; background: var(--no-bg); color: var(--no); font-size: 14px; }
+#list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.edit { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--line);
+  border-radius: 8px; padding: 12px 14px; display: grid; grid-template-columns: 1fr auto; gap: 8px 14px; }
+.edit.fix { border-left-color: var(--ok); }
+.edit.keep { border-left-color: var(--no); }
+.edit.doubt { border-left-color: var(--doubt); }
+.edit.cur { box-shadow: 0 0 0 2px var(--accent); }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: 13px; color: var(--muted); min-width: 0; font-variant-numeric: tabular-nums; }
+.meta .n { color: var(--ink); font-weight: 600; }
+.meta .by { margin-left: auto; }
+.pill { font-size: 11.5px; font-weight: 600; letter-spacing: .03em; padding: 1px 7px; border-radius: 4px; border: 1px solid currentColor; color: var(--accent); }
+.body { grid-column: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.change { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font: 20px/1.6 var(--tamil); }
+.change .from { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.change .from span { white-space: nowrap; }
+.change .from small, .forms small { font: 12px var(--ui); color: var(--muted); margin-left: 3px; font-variant-numeric: tabular-nums; }
+.arrow { color: var(--muted); font: 16px var(--ui); }
+.fixbox { display: flex; min-width: 0; flex: 1 1 180px; }
+.fixbox input { flex: 1; min-width: 0; font: 20px/1.5 var(--tamil); padding: 2px 8px; border: 1px solid var(--line);
+  border-radius: 6px; background: var(--paper); color: var(--ink); }
+.fixbox input:focus { border-color: var(--accent); outline: none; }
+.fixbox input.edited { border-color: var(--accent); }
+del, ins { text-decoration: none; border-radius: 3px; padding: 0 2px; }
+del { background: var(--del); color: var(--del-ink); }
+ins { background: var(--ins); color: var(--ins-ink); }
+.ctx { font: 16px/1.8 var(--tamil); color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
+.ctx div { display: grid; grid-template-columns: 16px 1fr; }
+.ctx div > span:first-child { font: 600 13px/2.2 var(--mono); user-select: none; }
+.forms { font: 15px/1.7 var(--tamil); color: var(--muted); overflow-wrap: anywhere; }
+.note { color: var(--muted); font-size: 13.5px; }
+.note .sa { font-family: var(--deva); }
+.warn { color: var(--no); font-size: 13.5px; }
+.comment { display: flex; gap: 6px; align-items: center; }
+.comment input { flex: 1; min-width: 0; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--paper); color: var(--ink); font: 14px var(--ui); }
+.comment input:focus { border-color: var(--accent); outline: none; }
+.acts { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; gap: 6px; align-self: start; }
+.acts .btn { min-width: 92px; }
+.acts .btn[aria-pressed="true"].ok { background: var(--ok); color: var(--surface); border-color: var(--ok); }
+.acts .btn[aria-pressed="true"].no { background: var(--no); color: var(--surface); border-color: var(--no); }
+.acts .btn[aria-pressed="true"].doubt { background: var(--doubt); color: var(--surface); border-color: var(--doubt); }
+.empty { color: var(--muted); text-align: center; padding: 40px 0; }
+#toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  background: var(--ink); color: var(--paper); padding: 8px 14px; border-radius: 8px; font-size: 14px;
+  opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); }
+#toast.show { opacity: 1; }
+@media (max-width: 620px) {
+  .edit { grid-template-columns: 1fr; }
+  .acts { grid-column: 1; grid-row: auto; flex-direction: row; }
+  .acts .btn { flex: 1; min-width: 0; }
+  .shown { margin-left: 0; }
+  .meta .by { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a href="./">lipi-dṛṣṭi</a><span>·</span><span id="bookname">spelling review</span>
+    <span class="store" id="store"></span>
+    <span class="who" id="who"></span>
+  </div>
+  <header>
+    <h1 id="title">Spelling normalisation</h1>
+    <p class="sub" id="focus"></p>
+    <p class="sub">Each row is one word as the book spells it, in all its forms (ஈச்வரன், ஈச்வரனுக்கு, ஈச்வரனை…), and the spelling proposed for the edition: <b>ஶ</b> for श, <b>ஸ</b> only in Sanskrit words, Sanskrit clusters (<b>ப்ர</b>, not பிர), and Tamil words left in Tamil spelling. <b>Accept</b> (after editing the proposed spelling if it is wrong), <b>Keep</b> the book's spelling for that word only, or mark it <b>Unsure</b> with a note for discussion. Nothing in the text changes until a round is applied, and every change is logged.</p>
+    <div class="tally" id="tally"></div>
+    <div class="bar-meter" id="meter" aria-hidden="true"></div>
+    <div class="notice" id="notice" hidden></div>
+  </header>
+
+  <div class="tools">
+    <div class="chips" id="rounds" role="group" aria-label="Review round" hidden></div>
+    <div class="chips" id="cats" role="group" aria-label="Kind of change"></div>
+    <div class="chips" id="stats" role="group" aria-label="Decision"></div>
+    <div class="row2">
+      <input id="q" type="search" placeholder="Find a word" autocomplete="off" aria-label="Find a word">
+      <button class="btn ok" id="bulkOk">Accept all shown</button>
+      <button class="btn no" id="bulkNo">Keep all shown</button>
+      <span class="shown" id="shown"></span>
+    </div>
+    <div class="keys"><kbd>j</kbd>/<kbd>k</kbd> move · <kbd>a</kbd> accept · <kbd>r</kbd> keep the book's spelling · <kbd>d</kbd> unsure · <kbd>u</kbd> undo · <kbd>Enter</kbd> in the box accepts your edit</div>
+  </div>
+
+  <div id="list"><div class="empty">Loading the spelling rows…</div></div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script src="lipi-shared.js"></script>
+<script>
+"use strict";
+// Decisions go to the shared store's `decisions` table (book, key = the row's spelling family):
+// {kind: "spelling", round, from: [lemmas], old, new, suggested, status: fix|keep|doubt, note, at}.
+// books/<id>/README.md in the repo describes the format; `lipi pull` brings them into decisions.json.
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+             set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const fmt = n => n.toLocaleString('en-IN');
+const hhmm = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
+const STATS = [['pending', 'Pending'], ['fix', 'Accepted'], ['keep', 'Kept'], ['doubt', 'Unsure'], ['any', 'All']];
+const LABEL = { fix: 'accepted', keep: 'kept the book’s spelling for', doubt: 'is unsure about' };
+const REPO_RAW = 'https://raw.githubusercontent.com/stotrasamhita/lipi-drishti/main/books/';
+const params = new URLSearchParams(location.search);
+const BOOK = params.get('book') || 'deivattin-kural';
+
+let rounds = [], round = '', rows = [], items = {}, fixes = {}, api = null, user = null, CATS = [];
+let cat = ls.get('sp-cat', 'all'), stat = ls.get('sp-stat', 'pending'), cur = null, armed = null;
+
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 3000); }
+const canWrite = () => !!(user && user.role);
+const status = r => (items[r.key] && items[r.key].status) || 'pending';
+const proposedOf = r => fixes[r.key] != null ? fixes[r.key] : (items[r.key] && items[r.key].new) || r.proposed;
+
+function filtered() {
+  const f = CATS.find(c => c[0] === cat)[2], q = $('#q').value.trim();
+  return rows.filter(r => f(r) && (stat === 'any' || status(r) === stat) &&
+    (!q || r.current.includes(q) || r.proposed.includes(q) || r.spellings.some(s => Object.keys(s.forms).some(w => w.includes(q)))));
+}
+
+function renderTally() {
+  const c = { fix: 0, keep: 0, doubt: 0, pending: 0 }, w = { fix: 0 };
+  rows.forEach(r => { const s = status(r); c[s]++; if (s === 'fix') w.fix += r.words; });
+  const n = rows.length || 1;
+  $('#tally').innerHTML = `<span class="t-ok"><b>${c.fix}</b> accepted (${fmt(w.fix)} words)</span>
+    <span class="t-no"><b>${c.keep}</b> kept</span><span class="t-doubt"><b>${c.doubt}</b> unsure</span>
+    <span class="t-pend"><b>${c.pending}</b> pending</span><span class="t-pend">of ${rows.length}</span>`;
+  $('#meter').innerHTML = `<i class="m-ok" style="width:${100 * c.fix / n}%"></i><i class="m-no" style="width:${100 * c.keep / n}%"></i><i class="m-doubt" style="width:${100 * c.doubt / n}%"></i>`;
+  $('#cats').innerHTML = CATS.map(([k, label, f]) => {
+    const total = rows.filter(f).length, pend = rows.filter(r => f(r) && status(r) === 'pending').length;
+    return `<button class="chip" data-cat="${esc(k)}" aria-pressed="${k === cat}">${esc(label)}<small>${pend}/${total}</small></button>`;
+  }).join('');
+  $('#stats').innerHTML = STATS.map(([k, label]) =>
+    `<button class="chip" data-stat="${k}" aria-pressed="${k === stat}">${label}</button>`).join('');
+}
+
+// the sample sentence with the changed form marked, before and after
+function sample(r) {
+  const text = r.spellings[0].sample[1], form = r.sample_form, i = text.indexOf(form);
+  if (i < 0) return '';
+  const a = esc(text.slice(0, i)), z = esc(text.slice(i + form.length));
+  return `<div class="ctx" lang="ta"><div><span>−</span><span>${a}<del>${esc(form)}</del>${z}</span></div>
+    <div><span>+</span><span>${a}<ins>${esc(r.sample_new)}</ins>${z}</span></div></div>`;
+}
+const note = r => esc(r.note || '').replace(/([ऀ-ॿ]+(?:\s+[ऀ-ॿ]+)*)/g, '<span class="sa" lang="sa">$1</span>');
+
+function renderList() {
+  const vis = filtered();
+  $('#shown').textContent = `${vis.length} shown`;
+  $('#bulkOk').disabled = $('#bulkNo').disabled = !vis.length || !canWrite();
+  if (!rows.length) return;
+  // keep the caret where it was when a live update redraws the list
+  const ae = document.activeElement, focusId = ae && ae.id && $('#list').contains(ae) ? ae.id : null;
+  const sel = focusId ? [ae.selectionStart, ae.selectionEnd] : null;
+  if (!vis.length) { $('#list').innerHTML = '<div class="empty">Nothing here. Try another filter.</div>'; return; }
+  const dis = canWrite() ? '' : 'disabled';
+  $('#list').innerHTML = vis.map((r, i) => {
+    const s = status(r), p = proposedOf(r), d = items[r.key];
+    const from = r.spellings.map(x => `<span><del>${esc(x.lemma)}</del><small>${fmt(x.count)}</small></span>`).join('');
+    const forms = r.spellings.flatMap(x => Object.entries(x.forms)).sort((a, b) => b[1] - a[1]).slice(0, 10)
+      .map(([w, n]) => `${esc(w)}<small>${n}</small>`).join(' · ');
+    const nforms = r.spellings.reduce((a, x) => a + x.nforms, 0);
+    const by = d && d.who ? `<span class="by">@${esc(d.who)}${d.whoAt ? ' · ' + esc(hhmm(d.whoAt)) : ''}</span>` : '';
+    return `<article class="edit ${s}${r.key === cur ? ' cur' : ''}" data-i="${rows.indexOf(r)}" tabindex="-1">
+      <div class="meta"><span class="pill">${esc(r.section.replace(/^\d+\.\s*/, ''))}</span><span>#${r.id}</span>
+        <span><span class="n">${fmt(r.words)}</span> words change</span>${r.already ? `<span>${fmt(r.already)} already spelled ${esc(r.proposed)}</span>` : ''}${by}</div>
+      <div class="body">
+        <div class="change" lang="ta"><div class="from">${from}</div><span class="arrow" aria-hidden="true">→</span>
+          <label class="fixbox"><input id="fix-${r.id}" data-fix="${rows.indexOf(r)}" value="${esc(p)}" class="${p !== r.proposed ? 'edited' : ''}"
+            ${dis} aria-label="Proposed spelling" spellcheck="false"></label></div>
+        ${sample(r)}
+        <div class="forms" lang="ta">${forms}${nforms > 10 ? ` <small>· ${nforms} forms in all</small>` : ''}</div>
+        ${r.note ? `<div class="note">${note(r)}</div>` : ''}
+        ${r.misses && r.misses.length ? `<div class="warn">These forms do not follow the pattern and will be listed for a hand check: ${r.misses.map(m => esc(m[0])).join(', ')}</div>` : ''}
+        ${d ? `<label class="comment"><span class="note">Note</span><input id="note-${r.id}" data-note="${rows.indexOf(r)}" value="${esc(d.note || '')}" ${dis}
+            placeholder="${s === 'doubt' ? 'What is the doubt?' : 'Optional'}" aria-label="Note for the other reviewers"></label>` : ''}
+      </div>
+      <div class="acts">
+        <button class="btn ok" data-act="fix" aria-pressed="${s === 'fix'}" ${dis}>Accept</button>
+        <button class="btn no" data-act="keep" aria-pressed="${s === 'keep'}" ${dis}>Keep</button>
+        <button class="btn doubt" data-act="doubt" aria-pressed="${s === 'doubt'}" ${dis}>Unsure</button>
+      </div></article>`;
+  }).join('');
+  if (focusId) { const el = document.getElementById(focusId); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(...sel); } catch (e) {} } }
+}
+function render() { renderTally(); renderList(); }
+
+// ---------------------------------------------------------------- the shared store
+function showWho() {
+  const el = $('#who'); el.innerHTML = '';
+  if (!api) return;
+  if (user) {
+    const span = document.createElement('span');
+    span.textContent = user.role ? `@${user.name} (${user.role})` : `@${user.name}: read-only, ask the editor to add you as a reviewer`;
+    if (!user.role) span.className = 'bad';
+    const b = document.createElement('button'); b.className = 'link'; b.textContent = 'sign out';
+    b.onclick = async () => { await api.signOut(); user = null; showWho(); render(); };
+    el.append(span, b);
+  } else {
+    const b = document.createElement('button'); b.className = 'btn primary'; b.textContent = 'Sign in with GitHub';
+    b.onclick = () => api.signIn();
+    el.append(b);
+  }
+}
+function showStore(ok, msg) {
+  const el = $('#store');
+  el.className = ok ? 'store' : 'store bad';
+  el.textContent = ok ? (msg || 'live · shared database') : `⚠ NOT saved: ${msg}`;
+}
+function docFor(r, st, proposed, noteText) {
+  return { kind: 'spelling', round: r.round, from: r.spellings.map(x => x.lemma), old: r.current, new: proposed,
+           suggested: r.proposed, status: st, note: noteText || '', at: new Date().toISOString() };
+}
+async function write(r, doc) {          // doc null = undo (a soft delete everyone sees)
+  try {
+    if (doc) await api.upsert(BOOK, { [r.key]: doc }); else await api.remove(BOOK, [r.key]);
+    showStore(true, `saved ${new Date().toTimeString().slice(0, 5)}`);
+    return true;
+  } catch (e) { showStore(false, e.message); return false; }
+}
+function guard() {
+  if (canWrite()) return true;
+  toast(user ? `@${user.name} is not on the reviewers list: ask the editor to add you` : 'Sign in with GitHub to decide');
+  return false;
+}
+
+async function decide(r, s, force) {
+  if (!api || !guard()) return;
+  const prev = items[r.key], inp = document.getElementById('fix-' + r.id);
+  const proposed = (inp ? inp.value : proposedOf(r)).trim();
+  const next = prev && prev.status === s && !force ? null : s;     // clicking the active choice clears it
+  if (next === 'fix' && !proposed) { toast('Type a spelling first, or keep the book’s spelling.'); if (inp) inp.focus(); return; }
+  fixes[r.key] = proposed;
+  const doc = next ? docFor(r, next, proposed, prev && prev.note) : null;
+  if (doc) items[r.key] = { ...doc, who: user.name }; else delete items[r.key];
+  render();
+  if (!(await write(r, doc ? doc : null))) { if (prev) items[r.key] = prev; else delete items[r.key]; render(); }
+  if (next === 'doubt') { const n = document.getElementById('note-' + r.id); if (n) n.focus(); }
+}
+async function saveNote(r, text) {
+  const d = items[r.key];
+  if (!d || (d.note || '') === text || !guard()) return;
+  const { who, whoAt, ...doc } = d;
+  doc.note = text; doc.at = new Date().toISOString();
+  items[r.key] = { ...doc, who: user.name };
+  await write(r, doc);
+}
+
+async function bulk(s) {
+  if (!guard()) return;
+  const vis = filtered().filter(r => status(r) !== s);
+  if (!vis.length) return;
+  const btn = s === 'fix' ? $('#bulkOk') : $('#bulkNo');
+  if (armed !== s) {                              // two-step confirm
+    armed = s; btn.classList.add('arm');
+    btn.textContent = `${s === 'fix' ? 'Accept' : 'Keep'} ${vis.length}? Click again`;
+    clearTimeout(bulk.t); bulk.t = setTimeout(disarm, 4000);
+    return;
+  }
+  disarm();
+  const docs = {};
+  vis.forEach(r => {
+    const d = docFor(r, s, proposedOf(r), items[r.key] && items[r.key].note);
+    docs[r.key] = d; items[r.key] = { ...d, who: user.name };
+  });
+  render();
+  try { await api.upsert(BOOK, docs); showStore(true, `saved ${new Date().toTimeString().slice(0, 5)}`); toast(`${s === 'fix' ? 'Accepted' : 'Kept'} ${vis.length} row(s)`); }
+  catch (e) { showStore(false, e.message); toast('Could not save: reload to see what is saved'); }
+}
+function disarm() {
+  armed = null;
+  $('#bulkOk').classList.remove('arm'); $('#bulkNo').classList.remove('arm');
+  $('#bulkOk').textContent = 'Accept all shown'; $('#bulkNo').textContent = 'Keep all shown';
+}
+
+function onRow(row) {
+  const mine = user && row.updated_by && row.updated_by.toLowerCase() === user.name.toLowerCase();
+  if (mine) { if (items[row.key] && !row.deleted) { items[row.key].who = row.updated_by; items[row.key].whoAt = row.updated_at; } return; }
+  if (row.deleted) { if (!(row.key in items)) return; delete items[row.key]; }
+  else { items[row.key] = { ...row.doc, who: row.updated_by, whoAt: row.updated_at }; delete fixes[row.key]; }
+  render();
+  const r = rows.find(x => x.key === row.key), d = items[row.key];
+  if (r) toast(`@${row.updated_by || 'someone'} ${row.deleted ? 'undid the decision on' : LABEL[d.status] || 'decided'} ${r.current}${d && d.status === 'fix' ? ' → ' + d.new : ''}`);
+}
+
+// ---------------------------------------------------------------- navigation
+function move(dlt) {
+  const vis = filtered(); if (!vis.length) return;
+  const i = vis.findIndex(r => r.key === cur);
+  cur = vis[i < 0 ? 0 : Math.max(0, Math.min(vis.length - 1, i + dlt))].key;
+  renderList();
+  const el = document.querySelector('.edit.cur');
+  if (el) { el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); }
+}
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-cat]'), st = e.target.closest('[data-stat]'), a = e.target.closest('[data-act]');
+  const rd = e.target.closest('[data-round]');
+  if (rd) selectRound(rd.dataset.round);
+  else if (c) { cat = c.dataset.cat; ls.set('sp-cat', cat); render(); }
+  else if (st) { stat = st.dataset.stat; ls.set('sp-stat', stat); render(); }
+  else if (a) { const r = rows[+a.closest('.edit').dataset.i]; cur = r.key; decide(r, a.dataset.act); }
+});
+document.addEventListener('input', e => {
+  const fi = e.target.closest && e.target.closest('[data-fix]');
+  if (fi) { const r = rows[+fi.dataset.fix]; fixes[r.key] = fi.value.trim(); fi.classList.toggle('edited', fi.value.trim() !== r.proposed); }
+});
+document.addEventListener('change', e => {
+  const ni = e.target.closest && e.target.closest('[data-note]');
+  if (ni) saveNote(rows[+ni.dataset.note], ni.value.trim());
+});
+$('#q').addEventListener('input', renderList);
+$('#bulkOk').addEventListener('click', () => bulk('fix'));
+$('#bulkNo').addEventListener('click', () => bulk('keep'));
+document.addEventListener('keydown', e => {
+  const fi = e.target.closest && e.target.closest('[data-fix]'), ni = e.target.closest && e.target.closest('[data-note]');
+  if (fi && e.key === 'Enter') { e.preventDefault(); const r = rows[+fi.dataset.fix]; cur = r.key; decide(r, 'fix', true); return; }
+  if (ni && e.key === 'Enter') { e.preventDefault(); ni.blur(); return; }
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
+  const r = rows.find(x => x.key === cur);
+  if (e.key === 'j') move(1);
+  else if (e.key === 'k') move(-1);
+  else if (e.key === 'a' && r) decide(r, 'fix');
+  else if (e.key === 'r' && r) decide(r, 'keep');
+  else if (e.key === 'd' && r) decide(r, 'doubt');
+  else if (e.key === 'u' && r && items[r.key]) decide(r, items[r.key].status);
+  else return;
+  e.preventDefault();
+});
+
+// ---------------------------------------------------------------- loading
+function selectRound(id) {
+  const r = rounds.find(x => x.round === id) || rounds[rounds.length - 1];
+  round = r.round; rows = r.rows; cur = null;
+  ls.set('sp-round:' + BOOK, round);
+  rows.forEach(x => { x.round = x.round || round; });
+  const secs = [...new Set(rows.map(x => x.section))].sort();
+  CATS = [['all', 'All', () => true], ...secs.map(sn => ['sec:' + sn, sn.replace(/^\d+\.\s*/, ''), x => x.section === sn])];
+  if (!CATS.some(c => c[0] === cat)) cat = 'all';
+  $('#focus').textContent = r.title || '';
+  $('#rounds').hidden = rounds.length < 2;
+  $('#rounds').innerHTML = rounds.map(x =>
+    `<button class="chip" data-round="${esc(x.round)}" aria-pressed="${x.round === round}">${esc(x.round)}</button>`).join('');
+  render();
+}
+async function getJSON(url) { const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); }
+async function loadRounds(base) {
+  const man = await getJSON(base + 'manifest.json');
+  const idx = await getJSON(base + 'rounds/index.json').catch(() => ({ rounds: man.rounds || [] }));
+  const out = [];
+  for (const id of idx.rounds) out.push(await getJSON(base + 'rounds/' + encodeURIComponent(id) + '.json'));
+  return { man, rounds: out };
+}
+
+async function start() {
+  const cfg = window.LIPI_CONFIG || {};
+  const notice = msg => { const n = $('#notice'); n.hidden = false; n.textContent = msg; };
+  if (cfg.supabaseUrl && cfg.supabaseAnonKey) {
+    try { api = await LipiShared.create(cfg); user = await api.user(); api.onAuth(async () => { user = await api.user(); showWho(); render(); }); }
+    catch (e) { api = null; notice(`The shared database is unavailable (${e.message}): you can read the rows but not decide.`); }
+  }
+  showWho();
+  // the rounds: ?src=URL (a folder), else the published copy, else the repository
+  let got = null;
+  const bases = params.get('src') ? [params.get('src').replace(/\/?$/, '/')] : [api && api.bookBase(BOOK), REPO_RAW + encodeURIComponent(BOOK) + '/'].filter(Boolean);
+  for (const b of bases) { try { got = await loadRounds(b); break; } catch (e) {} }
+  if (!got || !got.rounds.length) { $('#list').innerHTML = `<div class="empty">No review rounds found for “${esc(BOOK)}”.</div>`; return; }
+  rounds = got.rounds;
+  document.title = `${got.man.title || BOOK} · lipi-dṛṣṭi`;
+  $('#bookname').textContent = got.man.title || BOOK;
+  $('#title').textContent = (got.man.title || BOOK).split(' · ')[0] + ' · Spelling normalisation';
+  if (api) {
+    try {
+      const { rows: dbRows } = await api.load(BOOK);
+      for (const r of dbRows) if (!r.deleted) items[r.key] = { ...r.doc, who: r.updated_by, whoAt: r.updated_at };
+      api.subscribe(BOOK, onRow);
+      showStore(true);
+    } catch (e) { notice(`Could not read the decisions (${e.message}). Reload the page to try again.`); api = null; }
+  }
+  selectRound(ls.get('sp-round:' + BOOK, rounds[rounds.length - 1].round));
+}
+start();
+</script>
+</body>
+</html>

@@ -150,3 +150,27 @@ def test_suggest_tsv(tmp_path):
     assert by["p2.w4"]["suggest"] == [] and "claude-ok" in by["p2.w4"]["kinds"]
     assert "claude-doubt" in by["p2.w5"]["kinds"] and problems == ["p9.w1: unknown word id"]
     assert doc["pages_read"] == [1, 2]
+
+
+def test_spelling_book(tmp_path):
+    """A spelling book (no OCR): rounds go up, page decisions come back, local ones never overwrite them."""
+    bk = tmp_path / "dk"
+    (bk / "rounds").mkdir(parents=True)
+    write_json(bk / "manifest.json", {"schema": "lipi-drishti/book@1", "id": "dk", "kind": "spelling", "title": "DK"})
+    write_json(bk / "rounds" / "N1.json", {"round": "N1", "rows": [{"key": "சக்தி", "current": "சக்தி", "proposed": "ஶக்தி"}]})
+    book = Book(bk)
+    fake = FakeSupabase()
+    c = shared.Client(url="https://x.supabase.co", key="service", session=fake)
+    shared.publish(book, c, log=lambda *a: None)
+    assert {"dk/manifest.json", "dk/rounds/N1.json", "dk/rounds/index.json"} <= set(fake.files)
+    assert json.loads(fake.files["dk/rounds/index.json"]) == {"rounds": ["N1"]}
+    assert ("dk",) in fake.tables["books"] and not any(p.startswith("dk/pages/") for p in fake.files)
+
+    fake.tables["decisions"][("dk", "சக்தி")] = {"book": "dk", "key": "சக்தி", "deleted": False, "updated_by": "ravi",
+                                                 "doc": {"kind": "spelling", "old": "சக்தி", "new": "ஶக்தி", "status": "fix"}}
+    dec = shared.pull(book, c, log=lambda *a: None)
+    assert dec["items"]["சக்தி"]["status"] == "fix" and dec["items"]["சக்தி"]["who"] == "ravi"
+    dec["items"]["சக்தி"]["status"] = "keep"
+    write_json(book.decisions_path, dec)
+    shared.publish(book, c, log=lambda *a: None)
+    assert fake.tables["decisions"][("dk", "சக்தி")]["doc"]["status"] == "fix"

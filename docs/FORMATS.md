@@ -85,3 +85,11 @@ format, with its own kind (e.g. `"kinds": ["claude"]`). The review page merges i
 
 The same page format as `raw/ocr.txt` and the old scripts (`\n\n### 0001.json\n` … `\n###\n\n\n`), so
 `proof.py round --ocr clean.txt` and `merge`-style tools keep working. `lipi apply --plain` leaves the markers out.
+
+## Spelling books (no OCR)
+
+A book whose `manifest.json` has `"kind": "spelling"` holds review rounds of word-spelling rows made
+elsewhere (`rounds/<ROUND>.json`, listed in `rounds/index.json`), reviewed together on `review/spelling.html`
+(the main page sends `?book=ID` there). Decisions use the same shared table and `decisions.json`, keyed by
+the row's `key`; `lipi publish` uploads the manifest and rounds, `lipi pull` brings the decisions home.
+`books/deivattin-kural/README.md` describes the row and decision formats.

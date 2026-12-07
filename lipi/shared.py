@@ -133,6 +133,8 @@ def publish(book, client, images=True, decisions=True, force_images=False, log=p
     m = book.manifest()
     bid = m["id"]
     client.upsert("books", [{"id": bid, "title": m.get("title") or bid}])
+    if m.get("kind") == "spelling":
+        return _publish_rounds(book, client, bid, decisions, log)
     files = [book.ocr_path, book.suspects_path, book.root / "pages.json", book.manifest_path]
     sugg = sorted(book.suggestions_dir.glob("*.json")) if book.suggestions_dir.exists() else []
     for f in files:
@@ -167,15 +169,43 @@ def publish(book, client, images=True, decisions=True, force_images=False, log=p
     return bid
 
 
+def _publish_rounds(book, client, bid, decisions, log):
+    """A spelling book (no OCR): its review rounds, reviewed on spelling.html. Decisions made on the page are
+    never overwritten; local ones are added only where the page has none."""
+    from .book import read_json
+
+    rounds = sorted(book.rounds_dir.glob("*.json")) if book.rounds_dir.exists() else []
+    rounds = [f for f in rounds if f.name != "index.json"]
+    client.upload(f"{bid}/manifest.json", book.manifest_path.read_bytes(), "application/json")
+    for f in rounds:
+        client.upload(f"{bid}/rounds/{f.name}", f.read_bytes(), "application/json")
+    client.upload(f"{bid}/rounds/index.json", json.dumps({"rounds": [f.stem for f in rounds]}).encode(), "application/json")
+    log(f"rounds uploaded: {', '.join(f.stem for f in rounds) or 'none'}")
+    if decisions and book.decisions_path.exists():
+        dec = read_json(book.decisions_path)
+        on_server = {r["key"] for r in client.select("decisions", {"book": f"eq.{bid}", "select": "key"})}
+        new = [{"book": bid, "key": k, "doc": d, "deleted": False, "updated_by": "lipi"}
+               for k, d in dec["items"].items() if k not in on_server]
+        client.upsert("decisions", new)
+        log(f"decisions: {len(new)} added; {len(dec['items']) - len(new)} already shared")
+    return bid
+
+
 def pull(book, client, log=print):
     """Shared decisions -> decisions.json. The shared copy wins; decisions only here are kept and listed."""
     from .apply import empty_decisions
     from .book import read_json, write_json
 
-    bid = book.manifest()["id"]
+    m = book.manifest()
+    bid = m["id"]
     rows = client.select("decisions", {"book": f"eq.{bid}", "select": "key,doc,deleted,updated_by,updated_at", "order": "key"})
     declined = [r["key"] for r in client.select("declined", {"book": f"eq.{bid}", "select": "key", "order": "key"})]
-    local = read_json(book.decisions_path) if book.decisions_path.exists() else empty_decisions(read_json(book.ocr_path))
+    if book.decisions_path.exists():
+        local = read_json(book.decisions_path)
+    elif m.get("kind") == "spelling":
+        local = {"schema": "lipi-drishti/decisions@1", "book": bid, "items": {}}
+    else:
+        local = empty_decisions(read_json(book.ocr_path))
     items = {}
     by = {}
     for r in rows:

@@ -332,6 +332,10 @@ async function boot() {
       if (bookId) {
         $("#loader").style.display = "none";
         const base = api.bookBase(bookId);
+        try {                                     // a spelling book (no OCR) has its own page
+          const man = await fetchJSON(base + "manifest.json");
+          if (man.kind === "spelling") return location.replace((man.review || "spelling.html") + location.search);
+        } catch (e) {}
         const ocr = await fetchJSON(base + "ocr.json.gz");
         const sus = [];
         try { sus.push(await fetchJSON(base + "suspects.json")); } catch (e) {}

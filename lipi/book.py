@@ -12,6 +12,9 @@
       clean.txt              raw + decisions (`lipi apply`)
       corrections.tsv        every applied change
       pages/                 rendered page images (not committed)
+
+A spelling book (manifest "kind": "spelling") has no OCR: rounds/<ROUND>.json hold word-spelling
+rows made elsewhere, reviewed on review/spelling.html, and decisions.json holds the verdicts.
 """
 
 import datetime
@@ -97,6 +100,10 @@ class Book:
     @property
     def suggestions_dir(self):
         return self.root / "suggestions"
+
+    @property
+    def rounds_dir(self):
+        return self.root / "rounds"   # a spelling book's review rounds (no OCR)
 
     @property
     def pages_dir(self):
