@@ -103,7 +103,8 @@ The review page can use a shared database (Supabase, free plan): reviewers sign 
 decide on https://stotrasamhita.github.io/lipi-drishti/?book=ID, live, each decision stamped with who made it.
 `lipi publish BOOK` puts a book there, `lipi pull BOOK` brings the decisions back into `decisions.json`,
 `lipi reviewers add NAME` lets someone decide. A book can also be a set of spelling-normalisation rounds for a text
-made elsewhere (no OCR): `books/deivattin-kural/`, reviewed on `spelling.html`. Setup: [docs/COLLABORATE.md](docs/COLLABORATE.md); where
+made elsewhere, with the text itself (no OCR): `books/deivattin-kural/`, read and corrected on
+`text.html`, spellings decided on `spelling.html`. Setup: [docs/COLLABORATE.md](docs/COLLABORATE.md); where
 `*.supabase.co` is blocked (several Indian ISPs), a Cloudflare Worker relay (`relay/`) carries everything, sign-in included.
 
 ## The review page without the command line

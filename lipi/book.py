@@ -14,7 +14,8 @@
       pages/                 rendered page images (not committed)
 
 A spelling book (manifest "kind": "spelling") has no OCR: rounds/<ROUND>.json hold word-spelling
-rows made elsewhere, reviewed on review/spelling.html, and decisions.json holds the verdicts.
+rows made elsewhere, reviewed on review/spelling.html; text/<vol>.json.gz is the text itself, read and
+corrected block by block on review/text.html; decisions.json holds both kinds of decision.
 """
 
 import datetime
@@ -104,6 +105,10 @@ class Book:
     @property
     def rounds_dir(self):
         return self.root / "rounds"   # a spelling book's review rounds (no OCR)
+
+    @property
+    def text_dir(self):
+        return self.root / "text"     # a spelling book's text, one <vol>.json.gz per volume
 
     @property
     def pages_dir(self):

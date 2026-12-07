@@ -21,7 +21,7 @@
   --accent: #8a3a12; --accent-ink: #ffffff;
   --ok: #1d7a4b; --ok-bg: #e2f3ea; --no: #b3322e; --no-bg: #f9e4e2; --doubt: #7d45b0; --doubt-bg: #f1e8f9;
   --del: #f6d9d6; --del-ink: #8a1f1a; --ins: #d7efe1; --ins-ink: #145c36;
-  --tamil: "Noto Serif Tamil", "Latha", serif;
+  --tamil: "Noto Serif Tamil", "Latha", "Noto Serif Devanagari", serif;
   --deva: "Noto Serif Devanagari", serif;
   --ui: "IBM Plex Sans", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
@@ -51,6 +51,7 @@ button, input { font: inherit; color: inherit; }
   padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 14px 80px; }
 .top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 13.5px; color: var(--muted); }
 .top a { color: inherit; }
+.top a.here { color: var(--ink); font-weight: 600; text-decoration: none; }
 .top .who { margin-left: auto; display: flex; gap: 8px; align-items: center; }
 .top .bad { color: var(--no); }
 .link { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }
@@ -149,7 +150,8 @@ ins { background: var(--ins); color: var(--ins-ink); }
 <body>
 <div class="wrap">
   <div class="top">
-    <a href="./">lipi-dṛṣṭi</a><span>·</span><span id="bookname">spelling review</span>
+    <a href="./">lipi-dṛṣṭi</a><span>·</span><span id="bookname">spelling review</span><span>·</span>
+    <a id="totext" href="#">Text</a><a class="here" href="#">Spelling</a>
     <span class="store" id="store"></span>
     <span class="who" id="who"></span>
   </div>
@@ -461,7 +463,8 @@ async function start() {
   if (!got || !got.rounds.length) { $('#list').innerHTML = `<div class="empty">No review rounds found for “${esc(BOOK)}”.</div>`; return; }
   rounds = got.rounds;
   document.title = `${got.man.title || BOOK} · lipi-dṛṣṭi`;
-  $('#bookname').textContent = got.man.title || BOOK;
+  $('#bookname').textContent = (got.man.title || BOOK).split(' · ')[0];
+  $('#totext').href = `text.html?book=${encodeURIComponent(BOOK)}`;
   $('#title').textContent = (got.man.title || BOOK).split(' · ')[0] + ' · Spelling normalisation';
   if (api) {
     try {

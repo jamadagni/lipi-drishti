@@ -89,7 +89,8 @@ The same page format as `raw/ocr.txt` and the old scripts (`\n\n### 0001.json\n`
 ## Spelling books (no OCR)
 
 A book whose `manifest.json` has `"kind": "spelling"` holds review rounds of word-spelling rows made
-elsewhere (`rounds/<ROUND>.json`, listed in `rounds/index.json`), reviewed together on `review/spelling.html`
-(the main page sends `?book=ID` there). Decisions use the same shared table and `decisions.json`, keyed by
-the row's `key`; `lipi publish` uploads the manifest and rounds, `lipi pull` brings the decisions home.
+elsewhere (`rounds/<ROUND>.json`, listed in `rounds/index.json`), reviewed together on `review/spelling.html`,
+and may carry the text itself (`text/<vol>.json.gz`: chapters split into blocks), read and corrected block by
+block on `review/text.html` (the main page sends `?book=ID` to the manifest's `review` page). Decisions use the same shared table and `decisions.json`, keyed by
+the row's `key`; `lipi publish` uploads the manifest, rounds and text, `lipi pull` brings the decisions home.
 `books/deivattin-kural/README.md` describes the row and decision formats.

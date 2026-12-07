@@ -170,7 +170,7 @@ def publish(book, client, images=True, decisions=True, force_images=False, log=p
 
 
 def _publish_rounds(book, client, bid, decisions, log):
-    """A spelling book (no OCR): its review rounds, reviewed on spelling.html. Decisions made on the page are
+    """A spelling book (no OCR): its review rounds (spelling.html) and its text (text.html). Decisions made on the page are
     never overwritten; local ones are added only where the page has none."""
     from .book import read_json
 
@@ -181,6 +181,11 @@ def _publish_rounds(book, client, bid, decisions, log):
         client.upload(f"{bid}/rounds/{f.name}", f.read_bytes(), "application/json")
     client.upload(f"{bid}/rounds/index.json", json.dumps({"rounds": [f.stem for f in rounds]}).encode(), "application/json")
     log(f"rounds uploaded: {', '.join(f.stem for f in rounds) or 'none'}")
+    text = sorted(book.text_dir.glob("*")) if book.text_dir.exists() else []
+    for f in text:
+        client.upload(f"{bid}/text/{f.name}", f.read_bytes(), _ctype(f))
+    if text:
+        log(f"text uploaded ({len(text)} files)")
     if decisions and book.decisions_path.exists():
         dec = read_json(book.decisions_path)
         on_server = {r["key"] for r in client.select("decisions", {"book": f"eq.{bid}", "select": "key"})}

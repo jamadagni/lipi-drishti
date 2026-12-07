@@ -2,8 +2,8 @@
  "schema": "lipi-drishti/book@1",
  "id": "deivattin-kural",
  "kind": "spelling",
- "title": "தெய்வத்தின் குரல் · spelling",
+ "title": "தெய்வத்தின் குரல்",
  "created": "2026-12-07T00:00:00+00:00",
  "source": "https://github.com/StotraSamhita/deivattin-kural (branch scaffold)",
- "review": "spelling.html"
+ "review": "text.html"
 }

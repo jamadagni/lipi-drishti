@@ -1,0 +1,39 @@
+{
+ "volumes": [
+  {
+   "vol": 1,
+   "chapters": 177,
+   "blocks": 2277
+  },
+  {
+   "vol": 2,
+   "chapters": 225,
+   "blocks": 3324
+  },
+  {
+   "vol": 3,
+   "chapters": 310,
+   "blocks": 2862
+  },
+  {
+   "vol": 4,
+   "chapters": 527,
+   "blocks": 3609
+  },
+  {
+   "vol": 5,
+   "chapters": 301,
+   "blocks": 4185
+  },
+  {
+   "vol": 6,
+   "chapters": 255,
+   "blocks": 4182
+  },
+  {
+   "vol": 7,
+   "chapters": 440,
+   "blocks": 3438
+  }
+ ]
+}
