@@ -11,9 +11,26 @@ python3 helper-scripts/chanakya2unicode.py BOOK.pdf --report > book.txt
 python3 helper-scripts/chanakya2unicode.py BOOK.pdf --pages 45,104
 ```
 
-Recovers Unicode Devanāgarī from the legacy 8-bit **Chanakya** font layer of
-Gita Press PDFs, so such a book needs no OCR at all — the text is already in the
-file, just not in Unicode. Needs only `pypdf`.
+Recovers Unicode text from the legacy 8-bit font layer of Gita Press PDFs, so
+such a book needs no OCR at all — the text is already in the file, just not in
+Unicode. Needs only `pypdf`.
+
+Two font families are decoded, and **which table is used is decided per glyph,
+not per file or per line**:
+
+| Family | What it is | Output |
+|---|---|---|
+| Chanakya, Balram | legacy 8-bit Devanāgarī | Unicode Devanāgarī |
+| Nalandatim, Nalandahel | Roman transliteration faces (Times / Helvetica clones) | Latin with IAST diacritics |
+| DingbitsThree, ZapfDingbats | ornaments | dropped |
+
+This split is the one mistake the tool cannot make loudly. A Nalanda run decoded
+with the Chanakya table yields confident nonsense rather than an unresolved
+marker — `OE` is *da* in Chanakya and *ḍ* in Nalanda — and in the Vālmīki
+Rāmāyaṇa 76% of the glyphs are Nalanda, with 76 of its 105 glyph names colliding
+with Chanakya's. A single line switches families mid-way (Sanskrit verse, then
+its English translation), so runs are split per glyph before decoding. Unknown
+font families are therefore listed explicitly and never guessed.
 
 **Book tested:** `0052 Stotraratnawali.pdf` (Stotraratnāvalī), 287 pages, PDF 1.4,
 PageMaker 6.5 → Acrobat Distiller 5.0.5, sha256 `ec700a5c…0ae6163f`.
@@ -68,6 +85,15 @@ Two traps worth recording: codes absent from `/Differences` are plain ASCII (pag
 numbers, the book code `1629`), and the `Tf` resource-name pattern **must allow
 underscores** — `/T1_0`-style names cost 12 pages (4.3% of the book) before that was fixed.
 
+## Adding a book
+
+1. Run with `--report`: it prints the glyph count and every unresolved name.
+2. Run the structural audit (no `्`+vowel, no `ं्`, no doubled `्`, no line
+   opening with a mātrā). Both must be clean before the text is trusted.
+3. Resolve what is left from context. A new book uses conjuncts the last one did
+   not: the Rāmāyaṇa needed ष्ट, ष्ठ, श्व, श्च, प्त, स्न, ष्ट्व, ल्ल, च्च, ज्ज
+   and a post-base न, none of which occur in Stotraratnāvalī.
+
 ## Validation
 
 * **22 verses from well-known stotras**, whose Devanāgarī came from sources
@@ -81,11 +107,20 @@ underscores** — `/T1_0`-style names cost 12 pages (4.3% of the book) before th
   no `्`+vowel, no `ं्`, no doubled `्`, no line beginning with a matrā.
   (This audit is cheap and is the right gate for the other books.)
 
+Second book, *Śrīmad Vālmīki-Rāmāyaṇa* Bāla-kāṇḍa (281 pages, 860,116 glyphs):
+**0 unresolved, no malformed clusters.** Bāla-kāṇḍa 1.1 reads
+`ॐ तपःस्वाध्यायनिरतं तपस्वी वाग्विदां वरम्।` and the English
+`Śrīmad Vālmīki-Rāmāyaṇa … [Bālakāṇḍa, Ayodhyākāṇḍa, Araṇyakāṇḍa and
+Kiṣkindhākāṇḍa]`, both exact. Adding it did not change the Stotraratnāvalī
+output by a single byte.
+
 ## Known limits
 
-* Validated on **one** book. The glyph table is keyed by glyph name, so it should
-  carry over to other Chanakya-set Gita Press titles, but each new book needs the
-  `--report` unresolved count and the structural audit before its text is trusted.
+* Validated on **two** books. The table is keyed by glyph name, so it should carry
+  over to other titles from the same shop, but each new book needs the `--report`
+  unresolved count and the structural audit before its text is trusted.
+* **Overprinting:** PageMaker fakes bold by drawing a heading several times, so a
+  running head can appear five times over. That is in the PDF, not a decode error.
 * **Layout, not characters:** headings run into the following verse on one line, and
   verse-internal line breaks follow the printed column, because the PDF marks no
   structure. Any import needs a splitting pass.

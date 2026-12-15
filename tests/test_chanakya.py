@@ -65,6 +65,52 @@ def test_font_model(c2u, why, names, expected):
     assert c2u.decode(names) == expected
 
 
+# Nalandatim / Nalandahel: a Roman transliteration face, not Devanagari.
+ROMAN_CASES = [
+    ("plain Latin names are themselves",
+     ["t", "h", "e"], "the"),
+    ("a-macron and i-macron",
+     ["V", "aring", "l", "m", "partialdiff", "k", "i"], "V\u0101lm\u012bki"),
+    ("dotted and accented letters",
+     ["K", "ae", "paragraph", "florin", "a"], "K\u1e5b\u1e63\u1e47a"),
+    ("a pre-posed dot goes under the NEXT letter",
+     ["R", "Aring", "M", "Aring", "Y", "A", "degree", "N", "A"],
+     "R\u0100M\u0100YA\u1e46A"),
+    ("a pre-posed macron likewise",
+     ["P", "mu", "u", "j", "aring"], "P\u016bj\u0101"),
+    ("a mark whose letter is in the next run falls back to combining",
+     ["degree", "degree"], "\u0323\u0323"),
+    ("digits and punctuation by name",
+     ["one", "nine", "three", "one", "period"], "1931."),
+]
+
+
+@pytest.mark.parametrize("why,names,expected", ROMAN_CASES,
+                         ids=[c[0] for c in ROMAN_CASES])
+def test_roman_font(c2u, why, names, expected):
+    assert c2u.decode_roman(names) == expected
+
+
+def test_families_are_explicit(c2u):
+    """The one error that is not loud: the wrong table for a font."""
+    assert c2u.family("/ABCDEF+Chanakya") == "chanakya"
+    assert c2u.family("/ABCDEF+ChanakyaBold") == "chanakya"
+    assert c2u.family("/ABCDEF+Balram") == "chanakya"
+    assert c2u.family("/ABCDEF+Nalandatim") == "nalanda"
+    assert c2u.family("/ABCDEF+Nalandahel") == "nalanda"
+    assert c2u.family("/ABCDEF+DingbitsThree") == "ornament"
+    assert c2u.family("/Whatever") == "other"
+
+
+def test_one_run_switching_families(c2u):
+    """A verse and its translation share a line; OE is 'da' in one font and
+    'd-dot-under' in the other, so the split must be per glyph."""
+    run = [("/A+Chanakya", "OE"), ("/A+Chanakya", "Ecircumflex"),
+           ("/B+Nalandatim", "space"), ("/B+Nalandatim", "OE"),
+           ("/C+DingbitsThree", "U")]
+    assert c2u.decode_run(run) == "\u0926\u093e \u1e0d"
+
+
 def test_no_unresolved_marker_for_known_glyphs(c2u):
     """An unmapped glyph is reported, never silently dropped."""
     assert c2u.decode(["definitely_not_a_glyph"]) == "⟨definitely_not_a_glyph⟩"
