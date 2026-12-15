@@ -111,6 +111,41 @@ def test_one_run_switching_families(c2u):
     assert c2u.decode_run(run) == "\u0926\u093e \u1e0d"
 
 
+# ---- mulam.py: dropping everything but the root text ----
+
+MULAM = Path(__file__).resolve().parent.parent / "helper-scripts" / "mulam.py"
+
+
+@pytest.fixture(scope="module")
+def mulam():
+    pytest.importorskip("pypdf")
+    spec = importlib.util.spec_from_file_location("mulam", MULAM)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_running_head_dropped_only_in_the_top_band(mulam):
+    heads = {"स्तोत्ररत्नावली"}
+    # in the top band: furniture
+    assert mulam.is_furniture("स्तोत्ररत्नावली", 491.6, 491.6, heads)
+    # the same words lower down are text, not a head
+    assert not mulam.is_furniture("स्तोत्ररत्नावली", 454.2, 491.6, heads)
+
+
+def test_page_numbers_dropped_in_either_script(mulam):
+    assert mulam.is_furniture("४६", 491.6, 491.6, set())
+    assert mulam.is_furniture("121", 659.7, 659.7, set())
+
+
+def test_verse_and_heading_are_kept(mulam):
+    heads = {"स्तोत्ररत्नावली"}
+    # a heading carrying its number is not a page number
+    assert not mulam.is_furniture("१५—श्रीरुद्राष्टकम्", 491.6, 491.6, heads)
+    assert not mulam.is_furniture("चिदाकाशमाकाशवासं भजेऽहं॥१॥", 423.6, 491.6, heads)
+    assert not mulam.is_furniture("", 491.6, 491.6, heads)
+
+
 def test_no_unresolved_marker_for_known_glyphs(c2u):
     """An unmapped glyph is reported, never silently dropped."""
     assert c2u.decode(["definitely_not_a_glyph"]) == "⟨definitely_not_a_glyph⟩"

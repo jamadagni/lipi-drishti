@@ -85,6 +85,42 @@ Two traps worth recording: codes absent from `/Differences` are plain ASCII (pag
 numbers, the book code `1629`), and the `Tf` resource-name pattern **must allow
 underscores** — `/T1_0`-style names cost 12 pages (4.3% of the book) before that was fixed.
 
+## mulam.py
+
+```
+python3 helper-scripts/mulam.py BOOK.pdf > mulam.txt
+python3 helper-scripts/mulam.py BOOK.pdf --pages 45-60 --page-marks
+python3 helper-scripts/mulam.py BOOK.pdf --commentary     # the Hindi instead
+python3 helper-scripts/mulam.py BOOK.pdf --weight any     # all Devanagari
+```
+
+The root text alone: no translation, no commentary, no running heads, no page
+numbers. It decides from the typesetting rather than from the words:
+
+* **family** separates scripts — keeping Devanagari drops an English
+  translation. Per glyph, since one line carries a verse *and* its translation.
+* **weight** separates text from apparatus — in both books the mulam and its
+  headings are bold and the Hindi commentary is regular. That is a house habit,
+  not a rule, so `--weight any` turns it off and `--commentary` inverts it.
+* **position** drops the furniture — a running head is a line recurring at one
+  position in the page's top band; a page number is digits alone there. This
+  cannot be done on the text: a page number followed by a heading reads as a
+  single number (page ४६ before heading १५ becomes `४६१५—`).
+* repeated draws at one position are collapsed, since PageMaker fakes bold by
+  overprinting.
+
+Printed line structure is kept, one pada per line as the book sets it, and verse
+numbers are kept. Nothing is normalised and no editorial convention is applied.
+
+| Book | Lines | Verse-numbered | Latin left | Furniture dropped |
+|---|---|---|---|---|
+| Stotraratnāvalī | 3,267 | 946 | 0 | 551 |
+| Bāla-kāṇḍa | 5,084 | 2,264 | 0 | 0 (its heads are Nalanda, so the family filter takes them) |
+
+Both keep their section and canto headings (`१५—श्रीरुद्राष्टकम्`,
+`प्रथमः सर्गः`). Known leak: a colophon set in bold Hindi stays, e.g. the one
+closing the Govinda-Dāmodara stotra — one line in 3,267.
+
 ## Adding a book
 
 1. Run with `--report`: it prints the glyph count and every unresolved name.
@@ -131,5 +167,6 @@ output by a single byte.
 ## Files
 
 * `chanakya2unicode.py` — self-contained decoder: `python3 chanakya2unicode.py BOOK.pdf --report`
+* `mulam.py` — the Devanāgarī root text alone, clean
 * `stotraratnavali.txt` — the decoded book, one `=== page N ===` marker per page
 * `table.py` / `walk.py` / `decode.py` — the same logic as separate modules
