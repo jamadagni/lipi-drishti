@@ -72,11 +72,24 @@ Chanakya is **glyph-level, not syllable-level**. Reconstructing Unicode needs fi
 3. **Pre-posed signs.** `ि` (and `िं`) are written *before* their cluster and must be
    emitted *after* it — after the whole conjunct, not after a half form
    (मल्लिका, not मलिलका), and after a rakār (तुषाराद्रि, not तुषारादि्र).
-4. **Detached reph.** The reph glyph is inserted before the consonant it belongs to.
+4. **Detached reph.** The reph glyph is drawn *after* the cluster it precedes, so it
+   is inserted before the **start of that cluster**, not before its last consonant
+   (ऊर्ध्वम्, not ऊध्र्वम्; चातुर्वर्ण्यं, not चातुर्वण्र्यं).
+   `Idieresis` and `Igrave` are reph **+ pre-posed i in one glyph**, and the two parts
+   go opposite ways: the reph onto the cluster just closed, the `ि` onto the one that
+   follows (कीर्ति, महर्षि, पूर्ति, चतुर्विंशति). 2,164 of them in two books.
    The same hook after इ spells ई (कोई, ईश्वर), not a reph.
-5. **Zero-width spacers and CR line wraps** (`U`, `section`, `Ocircumflex`, byte `0x0D`)
+5. **The anusvāra is pre-posed too.** `ं` / `ँ` are drawn ahead of the cluster they are
+   read after: after a bare stem (तस्मिंस्त्वां, not तसिंमस्त्वां), with a pre-posed `ि`
+   (मुक्तिं, not मुंक्ति), and before a rakār or a post-base consonant (शीघ्रं, अग्निं).
+   A bar may reach *past* one to complete its stem (सं). PageMaker also draws it twice
+   for fake bold, which is one sign, not two.
+6. **Zero-width spacers and CR line wraps** (`U`, `section`, `Ocircumflex`, byte `0x0D`)
    occupy a slot but contribute nothing — and the bar look-ahead must see *past* them,
    or `शरण` comes out as `शरण्ा`.
+
+A justified line can break **between a pre-posed mātrā and its consonant**, which lands
+them in two different runs; such runs are joined before decoding (`merge_dangling`).
 
 `ो` is also composed as `ा`+`े` in places, so the output is normalised
 (`ाे→ो`, `ाै→ौ`, `अा→आ`, `इी→ई`, runs of `्` collapsed).
@@ -150,9 +163,21 @@ Second book, *Śrīmad Vālmīki-Rāmāyaṇa* Bāla-kāṇḍa (281 pages, 860,
 Kiṣkindhākāṇḍa]`, both exact. Adding it did not change the Stotraratnāvalī
 output by a single byte.
 
+All ten Gita Press books to hand (12.5 M glyphs: Stotraratnāvalī, the seven
+Rāmāyaṇa kāṇḍas, and the two Śrīmad Bhāgavata volumes) decode with **≈100 unresolved
+glyphs in total** — 8 per million, all of them in the English/footnote layer (en dashes,
+footnote markers) bar one Devanāgarī glyph — and a **structural audit of three flags in
+all**, every one of them in Bhāgavata 1–8: no `्`+vowel, no doubled `्` or `ं`, one `ं्`
+(मेढं्र) and two lines opening with a mātrā.
+Per book: Ayodhyā 5, Araṇya 1, Kiṣkindhā 3, Sundara 32, Yuddha 4, Uttara 3,
+Bhāgavata 1–8 50, Bhāgavata 9–12 42, Bāla 0, Stotraratnāvalī 0.
+
+The Bhāgavata (Times/Helvetica for the Roman layer rather than Nalanda, and a Symbol
+font) needed no new Devanāgarī glyphs: the same table carried over unchanged.
+
 ## Known limits
 
-* Validated on **two** books. The table is keyed by glyph name, so it should carry
+* Validated on **ten** books from the same shop. The table is keyed by glyph name, so it should carry
   over to other titles from the same shop, but each new book needs the `--report`
   unresolved count and the structural audit before its text is trusted.
 * **Overprinting:** PageMaker fakes bold by drawing a heading several times, so a

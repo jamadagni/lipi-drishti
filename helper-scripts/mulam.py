@@ -74,7 +74,14 @@ def placed_runs(c2u, pg):
                 for byte in c2u.unescape(lit[1:-1]):
                     buf.append((bf, em.get(byte, f"?{byte:02X}")))
     if buf: out.append((x, y, buf))
-    return out
+    merged = []                      # a line broken mid-cluster (see c2u.merge_dangling)
+    for x, y, run in out:
+        if merged and (c2u._dangling([g for f, g in merged[-1][2]])
+                       or c2u._continues([g for f, g in run])):
+            merged[-1] = (merged[-1][0], merged[-1][1], merged[-1][2] + run)
+        else:
+            merged.append((x, y, run))
+    return merged
 
 
 def page_lines(c2u, pg, weight="bold", commentary=False):

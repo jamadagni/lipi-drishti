@@ -22,6 +22,11 @@ Font model (reverse engineered, see REPORT.md):
   * PRE   signs (short i, short i + anusvara) are written before their cluster
     and are emitted after it; a rakar binds to the cluster ahead of them.
   * REPH  is detached and is inserted before the consonant it belongs to.
+  * ABOVE (anusvara, candrabindu) is likewise drawn ahead of the cluster it is
+    read after, and a bar may reach past it to complete a stem.  PageMaker also
+    draws it twice for fake bold, which is one sign.
+A justified line can break between a pre-posed matra and its consonant, so such
+runs are joined before decoding (merge_dangling).
 """
 import re, sys, json
 from pypdf import PdfReader
@@ -79,7 +84,7 @@ def page_runs(pg):
                 for byte in body:
                     buf.append((bf, enc_m.get(byte, f"?{byte:02X}")))
     if buf: runs.append(buf)
-    return runs
+    return merge_dangling(runs)
 
 # Chanakya glyph-name -> Devanagari.  Classes:
 #  CONS  = consonant carrying its own stem
@@ -97,14 +102,16 @@ PRE={"Aacute":"ि","registered":"िं"}
 POST={"Acircumflex":"ू","perthousand":"ु","Edieresis":"ी","Egrave":"ु","Ugrave":"ो","apple":"े","cent":"ं",
       "emdash":"ः","dotlessi":"ौ","degree":"ँ","Icircumflex":"ृ","Iacute":"ू","yen":"ं","tilde":"्","hungarumlaut":"्र","Ograve":"ै","product":"़","quoteleft":"े","ogonek":"्र"}
 PUNCT={"H":"॥","endash":"।","period":".","hyphen":"-","parenleft":"(",
-       "parenright":")","bracketleft":"[","bracketright":"]","exclamdown":"\u1e5b","asterisk":"*","exclam":"!","comma":",","space":" ","semicolon":";","question":"?","quotedblleft":"“","quotedblright":"”","Igrave":"र्",
+       "parenright":")","bracketleft":"[","bracketright":"]","exclamdown":"\u1e5b","asterisk":"*","exclam":"!","comma":",","space":" ","semicolon":";","question":"?","quotedblleft":"“","quotedblright":"”",
        "zero":"०","one":"१","two":"२","three":"३","four":"४","five":"५",
        "six":"६","seven":"७","eight":"८","nine":"९"}
 SKIP={"U","section","Ocircumflex"}
 REPH="cedilla"
 POSTBASE={"A":"्न"}   # a consonant drawn under the cluster
 BARV={"Ugrave":"े","dotlessi":"ै"}  # bar+hook: after a BARE stem only the hook
-REPH_I="Idieresis"   # reph + pre-posed i
+REPH_I={"Idieresis","Igrave"}   # reph + pre-posed i in one glyph: the reph
+                                # rides on the cluster just closed, the i on
+                                # the one that follows (कीर्ति, महर्षि, पूर्ति)
 REPH_ANUSVARA="Z"
 
 
@@ -113,12 +120,47 @@ def _dropped(g):
     if g in SKIP: return True
     return g.startswith("?") and len(g)==3 and not 0x20<=int(g[1:],16)<0x7f
 
+ABOVE={g for g,v in POST.items() if v in ("\u0902","\u0901")}   # anusvara / candrabindu
+
+def _dangling(names):
+    """True when a run ends mid-cluster: a pre-posed i-matra (and an anusvara
+    drawn with it) whose consonant is drawn in the next run."""
+    nd=[g for g in names if not _dropped(g)]
+    if not nd: return False
+    if nd[-1] in PRE or nd[-1] in REPH_I: return True
+    return (nd[-1] in ABOVE and len(nd)>1
+            and (nd[-2] in PRE or nd[-2] in REPH_I))
+
+def _continues(names):
+    """True when a run OPENS with a combining mark -- a matra, a rakar or the
+    shared bar -- which can only belong to a cluster drawn in the run before."""
+    for g in names:
+        if _dropped(g): continue
+        return g in POST or g==BAR or g in BARV or g=="hungarumlaut"
+    return False
+
+def merge_dangling(runs):
+    """PageMaker breaks a justified line mid-word, which splits a cluster over
+    two runs: join them so the cluster is decoded whole."""
+    out=[]
+    for run in runs:
+        if out and (_dangling([g for f,g in out[-1]])
+                    or _continues([g for f,g in run])): out[-1]=out[-1]+run
+        else: out.append(run)
+    return out
+
+
 def decode(names):
     out=[]; i=0; n=len(names)
-    pend_pre=None; lastc=None
+    pend_pre=None; lastc=None; pend_above=None; above_ready=False
+    prev_half=False            # lastc marks the START of the cluster,
+                               # so a reph lands before a half form too
     while i<n:
         g=names[i]
         vow=None
+        if above_ready and not (g in POST or g=="hungarumlaut"
+                               or g in POSTBASE or _dropped(g)):
+            out.append(pend_above); pend_above=None; above_ready=False
         if g in POSTBASE:                        # drawn under the cluster
             out.append(POSTBASE[g]); i+=1
             if pend_pre: out.append(pend_pre); pend_pre=None
@@ -131,10 +173,8 @@ def decode(names):
         if g==REPH_ANUSVARA:
             if lastc is not None: out.insert(lastc,"र्"); lastc=None
             out.append("ं"); i+=1; continue
-        if g==REPH_I:
-            if lastc is not None: out.insert(lastc,"र्"); lastc+=1
-            else: out.append("र्")
-            pend_pre="ि"; i+=1; continue
+        if g in REPH_I:       # reph of the cluster just closed, then pre-posed i
+            out.append("र्"); pend_pre="ि"; i+=1; continue
         if g==REPH and out and out[-1]=="इ":   # the same hook spells II after I
             out[-1]="ई"; i+=1; continue
         if g==REPH:
@@ -145,23 +185,46 @@ def decode(names):
         elif g in CONS: cons=CONS[g]; i+=1
         elif g in STEM:
             cons=STEM[g]; i+=1; vow=None
-            j=i                                   # zero-width spacers may intervene
-            while j<n and _dropped(names[j]): j+=1
+            j=i                   # zero-width spacers, and an anusvara drawn
+            above=[]              # ahead of the cluster, may intervene
+            while j<n and (_dropped(names[j]) or names[j] in ABOVE):
+                if names[j] in ABOVE and POST[names[j]] not in above[-1:]:
+                    above.append(POST[names[j]])      # drawn twice = fake bold
+                j+=1
             if j<n and names[j]==BAR: i=j+1       # bar completes it -> full consonant
             elif j<n and names[j] in BARV:        # bar+hook: bar completes it, hook stays
                 vow=BARV[names[j]]; i=j+1
             elif j<n and names[j] in POST and names[j]!="hungarumlaut" \
-                 and POST[names[j]]!="\u094d": pass      # vowel sign -> full consonant
-            else: cons=cons+"\u094d"             # bare -> half form (virama)
+                 and POST[names[j]]!="\u094d":            # vowel sign -> full consonant
+                if above: i=j
+            else:
+                cons=cons+"\u094d"               # bare -> half form (virama)
+                if above: i=j
+            if above:              # held until the cluster it sits on is closed
+                for mk in above:
+                    if not (pend_above or "").endswith(mk): pend_above=(pend_above or "")+mk
         elif g in PRE:
             pend_pre=PRE[g]; i+=1
             while i<n and names[i]=="hungarumlaut": out.append("्र"); i+=1
             continue
         elif g==BAR: out.append("ा"); i+=1; continue
-        elif g in POST: out.append(POST[g]); i+=1; continue
+        elif g in POST:
+            j=i+1                        # the cluster may not be finished: a
+            while j<n and _dropped(names[j]): j+=1    # rakar or a post-base
+            nxt=names[j] if j<n else None             # consonant may follow
+            if g in ABOVE and (pend_pre is not None or nxt=="hungarumlaut"
+                               or nxt in POSTBASE):
+                if not (pend_above or "").endswith(POST[g]):
+                    pend_above=(pend_above or "")+POST[g]
+                if pend_pre is None: above_ready=True
+            elif g in ABOVE and (out[-1:]==[POST[g]]
+                 or (pend_above or "").endswith(POST[g])): pass   # drawn twice
+            else: out.append(POST[g])
+            i+=1; continue
         elif g in PUNCT: out.append(PUNCT[g]); i+=1; continue
         else: out.append(f"⟨{g}⟩"); i+=1; continue
-        lastc=len(out); out.append(cons)
+        if not (prev_half and lastc is not None): lastc=len(out)
+        out.append(cons); prev_half=cons.endswith("\u094d")
         while i<n and names[i]=="hungarumlaut":      # rakar binds before the i-matra
             out.append("्र"); i+=1
         if pend_pre:          # a rakar may arrive after the vowel signs; it still binds first
@@ -174,6 +237,10 @@ def decode(names):
         if pend_pre and not cons.endswith("\u094d") \
            and not (i<n and names[i] in POSTBASE):
             out.append(pend_pre); pend_pre=None
+        if pend_above and not cons.endswith("\u094d") \
+           and not (i<n and names[i] in POSTBASE):
+            above_ready=True
+    if pend_above and out[-1:]!=[pend_above]: out.append(pend_above)
     s="".join(out)
     s=re.sub("\u094d{2,}","\u094d",s)
     s=s.replace("ाे","ो").replace("ाै","ौ").replace("ाॅ","ॉ")

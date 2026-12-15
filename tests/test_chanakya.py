@@ -36,6 +36,31 @@ CASES = [
      ["daggerdbl", "Ecircumflex", "Ugrave", "divide", "Ecircumflex"], "शोभा"),
     ("bar+hook after a bare stem is -e",
      ["daggerdbl", "Ugrave", "pi"], "शेख"),
+    # the anusvara is drawn ahead of the cluster it is read after
+    ("anusvara after a bare stem waits for the cluster",
+     ["Atilde", "Aacute", "S", "cent", "lozenge"], "तस्मिं"),
+    ("anusvara drawn with the pre-posed i is read after it",
+     ["lozenge", "Egrave", "Aacute", "Adieresis", "cent", "Atilde"], "मुक्तिं"),
+    ("an anusvara drawn twice (fake bold) is one sign",
+     ["lozenge", "Egrave", "Aacute", "Adieresis", "cent", "cent", "Atilde"], "मुक्तिं"),
+    ("a stem the bar reaches past the anusvara is the full letter",
+     ["S", "cent", "Ecircumflex"], "सं"),
+    ("anusvara drawn before a rakar is read after it",
+     ["Eacute", "Ecircumflex", "cent", "hungarumlaut"], "घ्रं"),
+    ("anusvara drawn before a post-base consonant is read after it",
+     ["bullet", "Ccedilla", "cent", "A"], "अग्नं"),
+    # the detached reph is drawn after the cluster it precedes
+    ("reph lands before the whole cluster, not inside it",
+     ["trademark", "adieresis", "radical", "Ecircumflex", "cedilla"], "ऊर्ध्व"),
+    ("reph before a single full letter",
+     ["quotesinglbase", "lozenge", "logicalnot", "cedilla", "ydieresis",
+      "Ecircumflex"], "समर्पया"),
+    # Igrave is reph + pre-posed i in one glyph; the reph rides on the cluster
+    # just closed, the i on the one that follows (2,164 of them in two books)
+    ("reph + pre-posed i, one glyph",
+     ["logicalnot", "Iacute", "Igrave", "Atilde"], "पूर्ति"),
+    ("reph + pre-posed i after a self-stemmed letter",
+     ["lozenge", "quotedblbase", "U", "Igrave", "periodcentered"], "महर्षि"),
     # pre-posed i: belongs after the whole cluster, not after the half form
     ("pre-posed i follows the cluster",
      ["lozenge", "Aacute", "Agrave", "guilsinglleft",
@@ -155,3 +180,28 @@ def test_codes_absent_from_differences(c2u):
     """Printable ASCII falls through; CR line wraps are dropped."""
     assert c2u.decode(["?31", "?36", "?32", "?39"]) == "1629"
     assert c2u.decode(["?0D"]) == ""
+
+
+def test_merge_dangling_joins_a_line_broken_mid_cluster(c2u):
+    """PageMaker can break a justified line between a pre-posed matra and its
+    consonant; the two runs must be decoded as one."""
+    runs = [[("/Chanakya", g) for g in ["lozenge", "Egrave", "Aacute", "cent"]],
+            [("/Chanakya", g) for g in ["Adieresis", "Atilde"]]]
+    merged = c2u.merge_dangling(runs)
+    assert len(merged) == 1
+    assert c2u.decode_run(merged[0]) == "मुक्तिं"
+    assert "".join(c2u.decode_run(r) for r in runs) != "मुक्तिं"
+
+
+def test_above_marks_are_derived_from_the_table(c2u):
+    assert {c2u.POST[g] for g in c2u.ABOVE} <= {"\u0902", "\u0901"}
+    assert "cent" in c2u.ABOVE
+
+
+def test_merge_dangling_joins_a_run_opening_with_a_combining_mark(c2u):
+    """The other half of the same break: श् ends a run and ्रु opens the next."""
+    runs = [[("/Chanakya", g) for g in ["daggerdbl"]],
+            [("/Chanakya", g) for g in ["hungarumlaut", "Egrave", "Atilde"]]]
+    merged = c2u.merge_dangling(runs)
+    assert len(merged) == 1
+    assert c2u.decode_run(merged[0]).startswith("श्रुत")
