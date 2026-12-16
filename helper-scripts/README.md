@@ -105,6 +105,7 @@ python3 helper-scripts/mulam.py BOOK.pdf > mulam.txt
 python3 helper-scripts/mulam.py BOOK.pdf --pages 45-60 --page-marks
 python3 helper-scripts/mulam.py BOOK.pdf --commentary     # the Hindi instead
 python3 helper-scripts/mulam.py BOOK.pdf --weight any     # all Devanagari
+python3 helper-scripts/mulam.py BOOK.pdf --keep-plates    # keep plate captions
 ```
 
 The root text alone: no translation, no commentary, no running heads, no page
@@ -146,24 +147,56 @@ numbers. It decides from the typesetting rather than from the words:
     heading १५ becomes `४६१५—`). With the size filter on, the head is dropped by
     its size, so the recurring-line rule is used only under `--weight any`,
     where it cannot eat a real heading or speaker tag.
+  * **Plates go.** A full-page illustration is captioned (`ध्यानमग्न श्रीसीताजी`),
+    and the caption is bold at 16pt in a book whose verse is 14, so weight and
+    size keep it. A page is a plate when *both* hold: it carries a large image
+    XObject (1639×2270 pixels on a 444×672 page — an ornament or a rule is
+    small, a page of text carries none), and every line on it is set larger than
+    the verse. Neither test alone is safe: Stotraratnāvalī sets whole stotras at
+    19pt against a modal verse of 17, and an illustration printed beside text
+    leaves the verse at the verse size. `--keep-plates` keeps them.
 * repeated draws at one position are collapsed, since PageMaker fakes bold by
   overprinting.
 
 Printed line structure is kept, one pada per line as the book sets it, and verse
-numbers are kept. Nothing is normalised and no editorial convention is applied.
+numbers are kept as the book prints them. Two things make that structure come
+out right:
+
+* **runs shown at one height in one column are one printed line.** A justified
+  line is often shown in several runs, so its closing danda or verse number
+  arrives separately: Bāla p60 gave `स जगाम वनं वीरः प्रतिज्ञामनुपालयन्` and then
+  `।` on a line of its own. The join happens *after* the columns are split, so
+  the two columns of a page — which share every height — are never joined
+  across.
+* **a line holding nothing but a number joins the line above it.** What is left
+  after the join is a verse number that did not fit at the end of a long prose
+  line (`॥३५॥` under a paragraph of the Bhāgavata's gadya) and the odd
+  superscript footnote marker, which carries a baseline of its own between two
+  lines of verse. A page that opens with one has no line above and keeps it as
+  it stands (three such lines in all ten books).
+
+Nothing is normalised and no editorial convention is applied. The verse numbers
+are not made uniform either: the Rāmāyaṇa closes them (`॥२४॥`) and the Bhāgavata
+opens them only (`॥९`), and that is what each file holds — checked against the
+glyphs, the closing `॥` is simply not in the Bhāgavata's PDF.
 
 | Book | Lines | Verse numbers | Backward steps | Latin left |
 |---|---|---|---|---|
-| Stotraratnāvalī | 2,675 | 741 | 61 (8.2%) | 0 |
-| Bāla-kāṇḍa | 4,823 | 2,346 | 29 (1.2%) | 0 |
-| Ayodhyā-kāṇḍa | 9,435 | 4,423 | 28 (0.6%) | 0 |
-| Araṇya-kāṇḍa | 5,352 | 2,548 | 30 (1.2%) | 0 |
-| Kiṣkindhā-kāṇḍa | 5,529 | 2,529 | 19 (0.8%) | 0 |
-| Sundara-kāṇḍa | 6,495 | 2,932 | 28 (1.0%) | 0 |
-| Yuddha-kāṇḍa | 12,850 | 5,914 | 42 (0.7%) | 0 |
-| Uttara-kāṇḍa | 7,523 | 3,652 | 12 (0.3%) | 0 |
-| Bhāgavata 1–8 | 24,305 | 7,968 | 113 (1.4%) | 0 |
-| Bhāgavata 9–12 | 19,592 | 7,213 | 68 (0.9%) | 0 |
+| Stotraratnāvalī | 2,475 | 747 | 73 (9.8%) | 0 |
+| Bāla-kāṇḍa | 4,768 | 2,346 | 29 (1.2%) | 0 |
+| Ayodhyā-kāṇḍa | 9,370 | 4,423 | 28 (0.6%) | 0 |
+| Araṇya-kāṇḍa | 5,331 | 2,548 | 30 (1.2%) | 0 |
+| Kiṣkindhā-kāṇḍa | 5,517 | 2,529 | 19 (0.8%) | 0 |
+| Sundara-kāṇḍa | 6,464 | 2,932 | 28 (1.0%) | 0 |
+| Yuddha-kāṇḍa | 12,801 | 5,914 | 42 (0.7%) | 0 |
+| Uttara-kāṇḍa | 7,482 | 3,652 | 12 (0.3%) | 0 |
+| Bhāgavata 1–8 | 21,859 | 7,967 | 112 (1.4%) | 0 |
+| Bhāgavata 9–12 | 17,764 | 7,214 | 68 (0.9%) | 0 |
+
+The line counts fell against the first run (Bhāgavata 1–8: 24,305) because the
+runs of one printed line are now joined, not because text went: stripped of
+whitespace, every file is the same character stream as before bar the plate
+captions (19 characters each, in the Sundara-, Yuddha- and Uttara-kāṇḍa).
 
 "Backward steps" counts verse numbers that fall back by less than twelve — the
 signature of two columns read across. Before the column and text-matrix fixes
@@ -171,10 +204,12 @@ the Rāmāyaṇa ran at 25–34%; what is left is sarga and chapter boundaries, 
 the numbering restarts (every residual case sampled in the Uttara-kāṇḍa and the
 Bhāgavata was one), and in Stotraratnāvalī the next stotra.
 
-Known leaks, after the front matter is dropped: the Bhāgavata's Hindi ārati
-(19 lines, on the page just past the last parenthesised folio), a plate caption
-in some Rāmāyaṇa kāṇḍas (`ध्यानमग्न श्रीसीताजी…`, one line), and one bold Hindi
-colophon in Stotraratnāvalī.
+Known leaks, after the front matter and the plates are dropped: the Bhāgavata's
+Hindi ārati, 19 lines printed twice (pages 31 and 1023 of volume 1–8, the same
+text both times) — it is set at 18pt against a 16pt verse but carries no
+illustration, so the plate rule leaves it; Stotraratnāvalī's title page and
+`विषयानुक्रमणिका` heading, four lines (that book folios nothing in parentheses,
+so it has no detectable front matter) and one bold Hindi colophon in it.
 
 ## Adding a book
 

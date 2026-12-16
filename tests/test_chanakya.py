@@ -279,3 +279,52 @@ def test_a_folio_is_a_number_in_parentheses(mulam):
         assert mulam.FOLIO.match(t)
     for t in ("41", "(19—22)", "(प्रथम-खण्ड)", "॥४१॥"):
         assert not mulam.FOLIO.match(t)
+
+
+def test_a_justified_line_shown_in_two_runs_is_one_line(mulam):
+    """Bala p60: the closing danda of a justified line is shown on its own, at
+    the same height, further right."""
+    page = [(142.0, 2.4, "स जगाम वनं वीरः प्रतिज्ञामनुपालयन्", 14.0),
+            (142.0, 182.4, "।", 14.0),
+            (125.4, 2.4, "पितुर्वचननिर्देशात् कैकेय्याः प्रियकारणात्॥२४॥", 14.0)]
+    assert [t for _, _, t, _ in mulam.join_runs(page)] == [
+        "स जगाम वनं वीरः प्रतिज्ञामनुपालयन्।",
+        "पितुर्वचननिर्देशात् कैकेय्याः प्रियकारणात्॥२४॥"]
+
+
+def test_runs_at_different_heights_are_not_joined(mulam):
+    page = [(142.0, 2.4, "a", 14.0), (125.4, 182.4, "b", 14.0)]
+    assert mulam.join_runs(page) == page
+
+
+def test_a_plate_is_an_illustration_whose_every_line_is_bigger_than_the_verse(mulam):
+    """Sundara p23: a full-page illustration, and the caption is its only text,
+    bold at 16pt in a book whose verse is 14pt."""
+    caption = [(286.4, 141.1, "ध्यानमग्न श्रीसीताजी", 16.0)]
+    assert mulam.plate_page(caption, 14.0, True)
+    assert not mulam.plate_page(caption, 14.0, False)    # no illustration: text
+    assert not mulam.plate_page(caption, None, True)
+    assert not mulam.plate_page([], 14.0, True)
+    # Stotraratnavali sets whole stotras at 19pt against a modal verse of 17
+    stotra = [(400.0, 2.0, "नागेन्द्रहाराय त्रिलोचनाय", 19.0),
+              (380.0, 2.0, "भस्माङ्गरागाय महेश्वराय।", 19.0)]
+    assert not mulam.plate_page(stotra, 17.0, False)
+    # an illustration beside text leaves the verse at the verse size
+    assert not mulam.plate_page(caption + [(200.0, 2.0, "ततो रावणनीतायाः", 14.0)],
+                                14.0, True)
+
+
+def test_a_line_holding_only_a_number_joins_the_line_above(mulam):
+    body = ["क्वचिन्मिथो व्यवहरन् यत्किञ्चिद्धनमुपयाति वित्तशाठ्येन",
+            "॥३५॥",
+            "क्वचित्क्षीणधनः शय्यासनाशनाद्युपभोग-"]
+    assert mulam.fold_numbers(body) == [
+        "क्वचिन्मिथो व्यवहरन् यत्किञ्चिद्धनमुपयाति वित्तशाठ्येन॥३५॥",
+        "क्वचित्क्षीणधनः शय्यासनाशनाद्युपभोग-"]
+    # a superscript footnote marker, likewise
+    assert mulam.fold_numbers(["सुरार्चितं किं हृतमम्ब सौभगम्॥२४", "१"]) == \
+        ["सुरार्चितं किं हृतमम्ब सौभगम्॥२४१"]
+    # nothing above it to join: left as it stands
+    assert mulam.fold_numbers(["१", "पुत्रान्स्मरंस्ता"]) == ["१", "पुत्रान्स्मरंस्ता"]
+    # a real line that begins with a number is not folded
+    assert mulam.fold_numbers(["a", "१५—श्रीरुद्राष्टकम्"]) == ["a", "१५—श्रीरुद्राष्टकम्"]

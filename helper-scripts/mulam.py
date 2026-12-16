@@ -33,9 +33,16 @@ the words:
     heading 15 is "4615-").
   * PageMaker fakes bold by drawing a heading several times, so runs that repeat
     at one position are collapsed.
+  * a PLATE goes: a page that carries a full-page illustration and whose every
+    line is set larger than the verse is the plate and its caption, not text.
+    --keep-plates keeps them.
 
 Printed line structure is kept: one printed line per output line, one pada per
-line as the book sets it.  Verse numbers are kept.  Nothing is normalised and
+line as the book sets it: runs shown at one height in one column are joined, so
+a justified line whose closing danda or verse number is shown separately comes
+out whole, and a line that holds nothing but a number is folded into the line
+above it.  Verse numbers are kept as the book prints them -- the Ramayana
+closes them ("॥२४॥"), the Bhagavata opens them only ("॥९"); nothing is added.  Nothing is normalised and
 no editorial convention is applied -- this is the print, as printed.
 """
 import argparse, importlib.util, re, sys
@@ -181,8 +188,30 @@ def columns(lines, mid):
     return left + right
 
 
+def join_runs(lines, tol=0.2):
+    """One printed line per output line.
+
+    A justified line is often shown in several runs, so its closing danda or
+    verse number arrives as a run of its own at the same height: "... वीरः
+    प्रतिज्ञामनुपालयन्" then "।".  Runs at one height, in one column, are one
+    printed line, and are joined left to right in the order the print sets
+    them.  Called after the columns are split, so the two columns of a page --
+    which share every height -- are never joined across."""
+    out = []
+    for row in lines:
+        if out and abs(out[-1][0] - row[0]) <= tol:
+            y, x, t, z = out[-1]
+            out[-1] = (y, x, t + row[2], max(z, row[3]))
+        else:
+            out.append(row)
+    return out
+
+
 def page_lines(c2u, pg, mode="mulam", verse=None, comm=None):
-    """Devanagari lines of one page as [(y, x, text)], in reading order."""
+    """Devanagari lines of one page as [(y, x, text, size)], in reading order.
+
+    The size is the largest the line carries: it says whether the line is a
+    plate caption or a display heading rather than text (see display_page)."""
     wanted = []
     for x, y, run in placed_runs(c2u, pg):
         keep = [(f, g) for f, g, z in run
@@ -191,14 +220,52 @@ def page_lines(c2u, pg, mode="mulam", verse=None, comm=None):
             continue
         text = c2u.decode_run(keep)
         if text.strip():
-            wanted.append((round(y, 1), round(x, 1), text))
+            size = max(z for f, g, z in run
+                       if wanted_glyph(c2u, f, z, mode, verse, comm))
+            wanted.append((round(y, 1), round(x, 1), text, size))
     seen = set(); uniq = []                      # collapse fake-bold overprints
-    for y, x, t in wanted:
+    for y, x, t, z in wanted:
         if (y, x, t) in seen: continue
-        seen.add((y, x, t)); uniq.append((y, x, t))
+        seen.add((y, x, t)); uniq.append((y, x, t, z))
     uniq.sort(key=lambda r: (-r[0], r[1]))
     box = pg.mediabox
-    return columns(uniq, (float(box.left) + float(box.right)) / 2)
+    cols = columns(uniq, (float(box.left) + float(box.right)) / 2)
+    return join_runs(cols)
+
+
+def plate_image(pg):
+    """Does this page carry a full-page illustration?
+
+    The plates are a single large image XObject (1639x2270 pixels on a 444x672
+    page); a rule or an ornament is small, and a page of text carries none."""
+    try:
+        xo = pg["/Resources"].get("/XObject")
+        xo = xo.get_object() if xo is not None else {}
+    except Exception:
+        return False
+    for v in (xo or {}).values():
+        try:
+            o = v.get_object()
+            if o.get("/Subtype") == "/Image" and int(o.get("/Width", 0)) >= 500 \
+               and int(o.get("/Height", 0)) >= 500:
+                return True
+        except Exception:
+            pass
+    return False
+
+
+def plate_page(lines, verse, image):
+    """A plate: a full-page illustration with its caption, and no text.
+
+    The books print the plates with a caption under them ("ध्यानमग्न
+    श्रीसीताजी", bold at 16pt in a book whose verse is 14pt), which weight and
+    size alone keep.  Two things have to hold, because neither is enough: the
+    page carries the illustration, and every line on it is set LARGER than the
+    verse, which a page of text never is -- Stotraratnavali sets whole stotras
+    at 19pt against a modal 17, and an illustration printed beside text leaves
+    the verse at the verse size."""
+    return bool(lines) and image and verse is not None \
+           and all(z > verse + 0.5 for y, x, t, z in lines)
 
 
 FOLIO = re.compile(r"^\(\s*[0-9\u0966-\u096f]{1,4}\s*\)$")
@@ -244,6 +311,25 @@ def front_pages(folios, n_pages):
 
 
 DIGITS = "०१२३४५६७८९0123456789"
+NUMBER_ONLY = re.compile("^[" + DIGITS + "।॥\u0970 ]+$")
+
+
+def fold_numbers(body):
+    """A line that holds nothing but a number belongs to the line before it.
+
+    Two things in the print arrive on a line of their own: a verse number that
+    did not fit at the end of a long prose line ("॥३५॥" under a paragraph of
+    the Bhagavata's gadya), and a superscript footnote marker, which carries a
+    baseline of its own between two lines of verse.  Both read as the end of
+    the line above, so that is where they go; a page that opens with one has no
+    line above and keeps it as it stands."""
+    out = []
+    for t in body:
+        if out and NUMBER_ONLY.match(t.strip()):
+            out[-1] = out[-1].rstrip() + t.strip()
+        else:
+            out.append(t)
+    return out
 
 
 def is_furniture(text, y, top, heads):
@@ -271,6 +357,9 @@ def main(argv=None):
     ap.add_argument("--keep-front", action="store_true",
                     help="keep the front matter (title page, contents, the pūjā "
                          "and māhātmya extracts before the text)")
+    ap.add_argument("--keep-plates", action="store_true",
+                    help="keep the plates: a full-page illustration and "
+                         "the caption under it")
     ap.add_argument("--keep-heads", action="store_true",
                     help="keep running heads and page numbers")
     ap.add_argument("--report", action="store_true")
@@ -303,7 +392,7 @@ def main(argv=None):
     head_count = {}
     for lines in tops.values():          # the whole top band: the page number
         top = lines[0][0]                # sits beside the head, further left
-        for y, x, t in lines:
+        for y, x, t, z in lines:
             if y < top - 1.0: break
             k = (round(y), round(x), t.strip())   # a head recurs at one position
             head_count[k] = head_count.get(k, 0) + 1
@@ -313,23 +402,26 @@ def main(argv=None):
                                # would eat a real heading or speaker tag that
                                # happens to open a page
 
-    kept = dropped = 0; front_dropped = 0
+    kept = dropped = 0; front_dropped = 0; plate_dropped = 0
     for pi, lines in tops.items():
         if want and pi not in want: continue
         if pi in front:
             front_dropped += len(lines); continue
+        if not a.keep_plates and plate_page(lines, verse, plate_image(pages[pi - 1])):
+            plate_dropped += len(lines); continue
         body = []
-        for y, x, t in lines:
+        for y, x, t, z in lines:
             if not a.keep_heads and is_furniture(t, y, lines[0][0], heads):
                 dropped += 1; continue
             body.append(t); kept += 1
+        body = fold_numbers(body)
         if not body: continue
         if a.page_marks: print(f"\n=== page {pi} ===")
         for t in body: print(t)
     if a.report:
         print(f"\n--- {len(tops)} pages, {kept} lines kept, "
-              f"{dropped} head/page-number and {front_dropped} front-matter "
-              f"lines dropped; "
+              f"{dropped} head/page-number, {front_dropped} front-matter and "
+              f"{plate_dropped} plate-caption lines dropped; "
               f"mulam {verse}pt, commentary {comm}pt", file=sys.stderr)
         if heads: print(f"    running head(s): {sorted(heads)}", file=sys.stderr)
     return 0
