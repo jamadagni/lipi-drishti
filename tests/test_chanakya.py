@@ -413,3 +413,18 @@ def test_an_ornament_of_dandas_is_not_folded_into_the_line_above(mulam):
         ["पूजां गृहाण प्रभो॥३॥", "।।।।।।"]
     assert mulam.fold_numbers(["प्रतिज्ञामनुपालयन्", "।"]) == ["प्रतिज्ञामनुपालयन्।"]
     assert mulam.fold_numbers(["वित्तशाठ्येन", "॥३५॥"]) == ["वित्तशाठ्येन॥३५॥"]
+
+
+def test_an_italic_colophon_is_kept_whatever_the_verse_size(c2u, mulam):
+    """Stotraratnāvalī p131: the colophon that closes a stotra ("इति
+    श्रीमद्भागवते … प्रह्लादकृतनृसिंहस्तोत्रं सम्पूर्णम्।") is italic at 14pt in a book
+    whose verse is 17, so measuring italic against the verse size dropped it."""
+    keep = lambda size, verse: mulam.wanted_glyph(
+        c2u, "AAAAAA+ChanakyaItalic", size, "mulam", verse, 14.0)
+    assert keep(14.0, 17.0)        # Stotraratnāvalī: colophon
+    assert keep(14.0, 14.0)        # the Rāmāyaṇa's colophon, at the verse size
+    assert keep(15.0, 16.0)        # the Bhāgavata's speaker tag
+    assert not keep(12.2, 16.0)    # a footnote marker
+    # the floor stays relative to the verse below 14, so the Bhāgavata's Hindi
+    # italic (a Braj quotation, 13pt against a 16pt verse) stays out
+    assert not keep(13.0, 16.0)

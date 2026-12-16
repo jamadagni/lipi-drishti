@@ -119,8 +119,13 @@ numbers. It decides from the typesetting rather than from the words:
   characters. Weight alone is not enough — the Bhāgavata sets its Hindi speaker
   headings (`सूतजी कहते हैं—`) in bold too, one point smaller, which is why they
   were landing in the mulam while the Sanskrit `सूत उवाच` was not: that is set in
-  **italic** Chanakya, which in every book checked is Sanskrit and never Hindi,
-  so italic is kept whatever its size. A heading *larger* than the verse size is
+  **italic** Chanakya, which carries the Sanskrit speaker tag, Sanskrit prose and
+  the colophon that closes a stotra. The books set all three at 14–15pt whatever
+  their verse size, so the floor for italic is the verse size less 2.5pt but
+  never more than 14: measured against the verse alone, Stotraratnāvalī (17pt
+  verse, 14pt colophons) lost every `इति … सम्पूर्णम्।` in the book — 111 lines.
+  Three Hindi italic tags come in with them (`अर्जुनने पूछा—`), and a lower floor
+  brings in more Hindi, so 14 is where it stops. A heading *larger* than the verse size is
   kept (`एकादशः सर्गः` is 20pt against a 14pt verse); a bold line smaller than it
   is apparatus. `--weight any` turns the whole filter off, `--commentary` takes
   the Hindi instead.
@@ -201,7 +206,7 @@ glyphs, the closing `॥` is simply not in the Bhāgavata's PDF.
 
 | Book | Lines | Verse numbers | Backward steps | Latin left |
 |---|---|---|---|---|
-| Stotraratnāvalī | 2,474 | 750 | 64 (8.5%) | 0 |
+| Stotraratnāvalī | 2,588 | 750 | 64 (8.5%) | 0 |
 | Bāla-kāṇḍa | 4,772 | 2,346 | 23 (1.0%) | 0 |
 | Ayodhyā-kāṇḍa | 9,372 | 4,423 | 23 (0.5%) | 0 |
 | Araṇya-kāṇḍa | 5,331 | 2,548 | 24 (0.9%) | 0 |
@@ -229,8 +234,9 @@ Known leaks, after the front matter and the plates are dropped: the Bhāgavata's
 Hindi ārati, 19 lines printed twice (pages 31 and 1023 of volume 1–8, the same
 text both times) — it is set at 18pt against a 16pt verse but carries no
 illustration, so the plate rule leaves it; Stotraratnāvalī's title page and
-`विषयानुक्रमणिका` heading, four lines (that book folios nothing in parentheses,
-so it has no detectable front matter) and one bold Hindi colophon in it.
+`विषयानुक्रमणिका` heading, four lines (that book folios nothing in parentheses, so
+it has no detectable front matter), one bold Hindi colophon in it, and the three
+Hindi italic tags that come in with its 14pt colophons.
 
 ## Adding a book
 

@@ -163,8 +163,12 @@ def wanted_glyph(c2u, basefont, size, mode, verse, comm):
     if mode == "commentary":                 # Hindi: regular at the prose size,
         return st != "italic" and comm is not None \
                and abs(size - comm) < 0.5    # and its bold speaker headings
-    if st == "italic":                       # Sanskrit speaker tag / prose
-        return verse is None or size >= verse - 2.5
+    if st == "italic":       # the Sanskrit speaker tag, Sanskrit prose and the
+                             # colophon that closes a stotra, which the books
+                             # set at 14-15pt whatever their verse size -- so
+                             # the verse-relative floor is capped at 14, or
+                             # Stotraratnavali (17pt verse) loses its colophons
+        return size >= min(14.0, verse - 2.5) if verse else size >= 14.0
     # verse size or larger: a sarga heading is set bigger (20pt against 14),
     # while the Hindi speaker headings inside the commentary are smaller
     return st == "bold" and (verse is None or size > verse - 0.5)
