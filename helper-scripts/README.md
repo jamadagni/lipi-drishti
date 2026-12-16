@@ -130,6 +130,24 @@ numbers. It decides from the typesetting rather than from the words:
     the Ayodhyā-kāṇḍa came out 1, 5, 2, 6, 3, 7, 4, 8. Lines that start right of
     the page centre are emitted after those left of it, but only when both sides
     cover the same band, so a centred heading is not mistaken for a column.
+    Only lines of some length count towards that decision, and the split is made
+    at the second column's own left edge rather than at the page centre:
+    Stotraratnāvalī shows the closing danda of every other line on its own at
+    x=254 of a 288pt page, and a page of them was read as a second column of
+    single characters, which moved them all to the foot of the page and glued
+    them together as `।।।।।।`.
+  * **A page-wide line printed under both columns goes after them.** A sarga's
+    colophon is centred at the foot of the page, so by height it ends the left
+    column and lands ahead of the verses in the right one — Kiṣkindhā p81 closed
+    sarga 5 and then ran on into verses 29–31. Height alone cannot see this,
+    because the left column normally reaches further down the page than the
+    right; the content stream can, since PageMaker writes one block at a time,
+    left column, right column, footer. A line left of the centre written after
+    the whole right column is a footer *if it is also below everything else on
+    the page* — the heading of the next sarga is written last too, but sits at
+    the top (Kiṣkindhā p72). This moved 166 colophons in the seven kāṇḍas; the
+    7 that remain are the ends of books and sargas whose heading is on the next
+    page.
   * The position must be computed properly: PageMaker puts the point size in the
     text matrix (`14 0 0 14 2.4 631.8 Tm`), so a `Td` or `T*` line advance is in
     text-space units and has to be multiplied by that scale — unscaled, whole
@@ -172,8 +190,9 @@ out right:
   after the join is a verse number that did not fit at the end of a long prose
   line (`॥३५॥` under a paragraph of the Bhāgavata's gadya) and the odd
   superscript footnote marker, which carries a baseline of its own between two
-  lines of verse. A page that opens with one has no line above and keeps it as
-  it stands (three such lines in all ten books).
+  lines of verse. It has to hold a digit: a run of dandas is an ornament or a
+  stray rule, and is left where it is. A page that opens with such a line has
+  no line above and keeps it as it stands.
 
 Nothing is normalised and no editorial convention is applied. The verse numbers
 are not made uniform either: the Rāmāyaṇa closes them (`॥२४॥`) and the Bhāgavata
@@ -182,14 +201,14 @@ glyphs, the closing `॥` is simply not in the Bhāgavata's PDF.
 
 | Book | Lines | Verse numbers | Backward steps | Latin left |
 |---|---|---|---|---|
-| Stotraratnāvalī | 2,475 | 747 | 73 (9.8%) | 0 |
-| Bāla-kāṇḍa | 4,768 | 2,346 | 29 (1.2%) | 0 |
-| Ayodhyā-kāṇḍa | 9,370 | 4,423 | 28 (0.6%) | 0 |
-| Araṇya-kāṇḍa | 5,331 | 2,548 | 30 (1.2%) | 0 |
-| Kiṣkindhā-kāṇḍa | 5,517 | 2,529 | 19 (0.8%) | 0 |
-| Sundara-kāṇḍa | 6,464 | 2,932 | 28 (1.0%) | 0 |
-| Yuddha-kāṇḍa | 12,801 | 5,914 | 42 (0.7%) | 0 |
-| Uttara-kāṇḍa | 7,482 | 3,652 | 12 (0.3%) | 0 |
+| Stotraratnāvalī | 2,474 | 750 | 64 (8.5%) | 0 |
+| Bāla-kāṇḍa | 4,772 | 2,346 | 23 (1.0%) | 0 |
+| Ayodhyā-kāṇḍa | 9,372 | 4,423 | 23 (0.5%) | 0 |
+| Araṇya-kāṇḍa | 5,331 | 2,548 | 24 (0.9%) | 0 |
+| Kiṣkindhā-kāṇḍa | 5,518 | 2,529 | 26 (1.0%) | 0 |
+| Sundara-kāṇḍa | 6,468 | 2,932 | 22 (0.8%) | 0 |
+| Yuddha-kāṇḍa | 12,804 | 5,914 | 36 (0.6%) | 0 |
+| Uttara-kāṇḍa | 7,482 | 3,652 | 14 (0.4%) | 0 |
 | Bhāgavata 1–8 | 21,859 | 7,967 | 112 (1.4%) | 0 |
 | Bhāgavata 9–12 | 17,764 | 7,214 | 68 (0.9%) | 0 |
 
@@ -199,7 +218,9 @@ whitespace, every file is the same character stream as before bar the plate
 captions (19 characters each, in the Sundara-, Yuddha- and Uttara-kāṇḍa).
 
 "Backward steps" counts verse numbers that fall back by less than twelve — the
-signature of two columns read across. Before the column and text-matrix fixes
+signature of two columns read across. A colophon's own number (`॥५॥` after verse
+31) counts as one, so the figure went up slightly in the Kiṣkindhā-kāṇḍa when the
+colophons were moved to where they are printed. Before the column and text-matrix fixes
 the Rāmāyaṇa ran at 25–34%; what is left is sarga and chapter boundaries, where
 the numbering restarts (every residual case sampled in the Uttara-kāṇḍa and the
 Bhāgavata was one), and in Stotraratnāvalī the next stotra.

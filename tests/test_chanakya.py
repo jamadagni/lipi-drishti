@@ -248,18 +248,21 @@ def test_weight_any_keeps_every_devanagari_glyph(c2u, mulam):
 def test_two_columns_are_read_one_after_the_other(mulam):
     """Ayodhya p101: verses 1-4 at x=2.4, verses 5-8 at x=228 of a 444pt page.
     Sorted by height alone they interleave (1, 5, 2, 6, ...)."""
-    left  = [(348.4, 2.4, "v1"), (250.6, 2.4, "v2"), (152.4, 2.4, "v3")]
-    right = [(316.8, 228.0, "v5"), (233.2, 228.0, "v6"), (121.4, 228.0, "v7")]
+    left  = [(348.4, 2.4, "verse one....."), (250.6, 2.4, "verse two....."),
+             (152.4, 2.4, "verse three...")]
+    right = [(316.8, 228.0, "verse five...."), (233.2, 228.0, "verse six....."),
+             (121.4, 228.0, "verse seven...")]
     page = sorted(left + right, key=lambda r: (-r[0], r[1]))
-    assert [t for _, _, t in page] == ["v1", "v5", "v2", "v6", "v3", "v7"]
-    assert [t for _, _, t in mulam.columns(page, 222.0)] == \
-        ["v1", "v2", "v3", "v5", "v6", "v7"]
+    assert [t[6:9].strip() for _, _, t in page] == \
+        ["one", "fiv", "two", "six", "thr", "sev"]
+    assert [t[6:9].strip() for _, _, t in mulam.columns(page, 222.0)] == \
+        ["one", "two", "thr", "fiv", "six", "sev"]
 
 
 def test_a_centred_heading_is_not_a_second_column(mulam):
     """One block down the page with a centred heading over it: left alone."""
-    page = [(501.6, 176.3, "heading"), (348.4, 2.4, "v1"), (250.6, 2.4, "v2"),
-            (152.4, 2.4, "v3")]
+    page = [(501.6, 176.3, "a centred heading"), (348.4, 2.4, "verse one....."),
+            (250.6, 2.4, "verse two....."), (152.4, 2.4, "verse three...")]
     assert mulam.columns(page, 222.0) == page
 
 
@@ -328,3 +331,85 @@ def test_a_line_holding_only_a_number_joins_the_line_above(mulam):
     assert mulam.fold_numbers(["१", "पुत्रान्स्मरंस्ता"]) == ["१", "पुत्रान्स्मरंस्ता"]
     # a real line that begins with a number is not folded
     assert mulam.fold_numbers(["a", "१५—श्रीरुद्राष्टकम्"]) == ["a", "१५—श्रीरुद्राष्टकम्"]
+
+
+def test_a_colophon_under_both_columns_is_read_after_them(mulam):
+    """Kiṣkindhā p81: the colophon of sarga 5 is centred at the foot of the
+    page, under both columns, so by height it ends the left column -- ahead of
+    verses 29-31 in the right one.  The content stream has it last, after the
+    whole right column, which is what says it is a footer."""
+    page = sorted([(631.8, 228.0, "verse 29, pada a...", 14.0, 10),
+                   (206.0, 228.0, "verse 31, pada d...", 14.0, 19),
+                   (485.6, 2.4, "verse 24, pada a...", 14.0, 1),
+                   (117.2, 2.4, "verse 28, pada d...", 14.0, 9),
+                   (91.3, 59.6, "इत्यार्षे…पञ्चमः सर्गः॥५॥", 14.0, 25)],
+                  key=lambda r: (-r[0], r[1]))
+    body, foot = mulam.footer(page, 222.0)
+    assert [r[2] for r in foot] == ["इत्यार्षे…पञ्चमः सर्गः॥५॥"]
+    assert [r[2] for r in mulam.columns(body, 222.0)] + [r[2] for r in foot] == \
+        ["verse 24, pada a...", "verse 28, pada d...", "verse 29, pada a...",
+         "verse 31, pada d...", "इत्यार्षे…पञ्चमः सर्गः॥५॥"]
+
+
+def test_a_page_with_no_footer_keeps_every_line(mulam):
+    page = [(631.8, 2.4, "left line one..", 14.0, 1), (600.0, 2.4, "left line two..", 14.0, 2),
+            (631.8, 228.0, "right line one.", 14.0, 3), (600.0, 228.0, "right line two.", 14.0, 4)]
+    assert mulam.footer(page, 222.0) == (page, [])
+    # one column: nothing to be a footer of
+    single = [(631.8, 2.4, "left line one..", 14.0, 9), (600.0, 2.4, "left line two..", 14.0, 1)]
+    assert mulam.footer(single, 222.0) == (single, [])
+
+
+def test_a_heading_written_last_but_set_at_the_top_is_not_a_footer(mulam):
+    """Kiṣkindhā p72: `तृतीयः सर्गः` is the last block in the content stream and
+    starts left of the centre, but it is at the top of the page, not the foot."""
+    page = sorted([(626.6, 184.9, "तृतीयः सर्गः", 20.0, 74),
+                   (464.9, 2.4, "left line one..", 14.0, 12),
+                   (94.0, 2.4, "left line two..", 14.0, 35),
+                   (281.5, 228.0, "right line one.", 14.0, 55),
+                   (79.7, 228.0, "right line two.", 14.0, 68)],
+                  key=lambda r: (-r[0], r[1]))
+    body, foot = mulam.footer(page, 222.0)
+    assert foot == []
+    assert [r[2] for r in mulam.columns(body, 222.0)] == \
+        ["तृतीयः सर्गः", "left line one..", "left line two..",
+         "right line one.", "right line two."]
+
+
+def test_a_column_of_trailing_dandas_is_not_a_second_column(mulam):
+    """Stotraratnāvalī p19 (288pt wide): every odd line of the verse has its
+    closing danda shown on its own at x=254, the right-hand end of the one
+    column.  Taken for a second column they all moved to the foot of the page
+    and were glued together as "।।।।।।"."""
+    page = [(369.7, 2.3, "रत्नैः कल्पितमासनं हिमजलैः स्नानं च दिव्याम्बरं", 17.0),
+            (369.7, 254.0, "।", 17.0),
+            (351.1, 2.3, "नानारत्नविभूषितं मृगमदामोदाङ्कितं चन्दनम्।", 17.0),
+            (332.5, 2.3, "जातीचम्पकबिल्वपत्ररचितं पुष्पं च धूपं तथा", 17.0),
+            (332.5, 254.0, "।", 17.0)]
+    assert mulam.column_edge(page, 144.0) is None
+    assert mulam.columns(page, 144.0) == page
+    assert [t for _, _, t, _ in mulam.join_runs(page, None)] == [
+        "रत्नैः कल्पितमासनं हिमजलैः स्नानं च दिव्याम्बरं।",
+        "नानारत्नविभूषितं मृगमदामोदाङ्कितं चन्दनम्।",
+        "जातीचम्पकबिल्वपत्ररचितं पुष्पं च धूपं तथा।"]
+
+
+def test_two_columns_are_never_joined_across_even_unsplit(mulam):
+    """Sundara p147: the two columns share heights to within 0.1pt, and the
+    band test does not call the page two-column, so the lines stay interleaved.
+    They must still not be glued into each other."""
+    page = [(533.0, 2.0, "आयच्छत् कपिराज्यं तु सुग्रीवाय महात्मने।", 14.0),
+            (516.5, 2.0, "सुग्रीवेणाभिसंदिष्टा हरयः कामरूपिणः॥१३॥", 14.0),
+            (516.4, 228.0, "जानकी चापि तच्छ्रुत्वा विस्मयं परमं गता।", 14.0),
+            (499.9, 228.0, "ततः सा वक्रकेशान्ता सुकेशी केशसंवृतम्।", 14.0)]
+    edge = mulam.column_edge(page, 222.0)
+    assert edge == 228.0
+    assert mulam.columns(page, 222.0) == page        # the band test declines
+    assert mulam.join_runs(page, edge) == page
+
+
+def test_an_ornament_of_dandas_is_not_folded_into_the_line_above(mulam):
+    assert mulam.fold_numbers(["पूजां गृहाण प्रभो॥३॥", "।।।।।।"]) == \
+        ["पूजां गृहाण प्रभो॥३॥", "।।।।।।"]
+    assert mulam.fold_numbers(["प्रतिज्ञामनुपालयन्", "।"]) == ["प्रतिज्ञामनुपालयन्।"]
+    assert mulam.fold_numbers(["वित्तशाठ्येन", "॥३५॥"]) == ["वित्तशाठ्येन॥३५॥"]

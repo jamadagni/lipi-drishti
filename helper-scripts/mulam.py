@@ -170,38 +170,89 @@ def wanted_glyph(c2u, basefont, size, mode, verse, comm):
     return st == "bold" and (verse is None or size > verse - 0.5)
 
 
+def footer(lines, mid):
+    """Split off the page-wide lines printed UNDER both columns.
+
+    A sarga's colophon is centred at the foot of the page, below both columns,
+    so it starts left of the page centre and is read with the left column --
+    which puts it ahead of the verses in the right column (Kiṣkindhā p81 ended
+    the left column with the colophon of sarga 5 and then ran on into verses
+    29-31).  Height cannot tell it apart, because the left column normally
+    reaches further down the page than the right.  The content stream can:
+    PageMaker writes one block at a time, left column, right column, footer, so
+    a line left of the centre that is written after the whole right column is
+    one of two things, and the two are told apart by height: a footer, below
+    everything else on the page, or the heading of the next sarga, written last
+    but set at the top (Kiṣkindhā p72).  Returns (body, footer)."""
+    right = [l for l in lines if l[1] >= mid]
+    if len(right) < 2:
+        return lines, []
+    last_right = max(l[4] for l in right)
+    cand = [l for l in lines if l[1] < mid and l[4] > last_right]
+    rest = [l for l in lines if l not in cand]
+    if not cand or not rest:
+        return lines, []
+    bottom = min(l[0] for l in rest)       # and it has to BE at the foot: the
+    foot = [l for l in cand if l[0] < bottom]   # heading of the next sarga is
+    if not foot:                                # written last too, at the top
+        return lines, []
+    return [l for l in lines if l not in foot], foot
+
+
+def column_edge(lines, mid):
+    """The x the second column starts at, or None on a one-column page.
+
+    Only lines of some length count: a justified line's closing danda is shown
+    on its own at the right-hand end of its column (x=254 of a 288pt page in
+    Stotraratnavali), and a page of them looks like a second column of single
+    characters.  The second column proper is where the long lines start again
+    right of the page centre."""
+    long_rows = [l for l in lines if len(l[2].strip()) >= 8]
+    right = [l for l in long_rows if l[1] >= mid]
+    if len(right) < 2 or len(long_rows) - len(right) < 2:
+        return None
+    return min(l[1] for l in right)
+
+
 def columns(lines, mid):
     """Two-column pages read column by column, not across the page.
 
-    A page is two-column when lines start on both sides of its centre and the
-    two sides cover the same band of it; a centred heading or a stray indent
-    does not qualify, so single-column pages are left in reading order."""
-    left  = [l for l in lines if l[1] < mid]
-    right = [l for l in lines if l[1] >= mid]
-    if len(right) < 2 or len(left) < 2:
+    A page is two-column when long lines start on both sides of its centre and
+    the two sides cover the same band of it; a centred heading or a stray
+    indent does not qualify, so single-column pages are left in reading order.
+    The split itself is at the second column's own left edge, so a fragment
+    shown at the right-hand end of the first column stays with it."""
+    edge = column_edge(lines, mid)
+    if edge is None:
         return lines
+    left  = [l for l in lines if l[1] < edge]
+    right = [l for l in lines if l[1] >= edge]
     def band(rows): return min(r[0] for r in rows), max(r[0] for r in rows)
     l0, l1 = band(left); r0, r1 = band(right)
     overlap = min(l1, r1) - max(l0, r0)
-    if overlap <= 0 or overlap < 0.5 * min(l1 - l0, r1 - r0):
+    if overlap <= 0 or overlap < 0.4 * min(l1 - l0, r1 - r0):
         return lines
     return left + right
 
 
-def join_runs(lines, tol=0.2):
+def join_runs(lines, edge=None, tol=0.2):
     """One printed line per output line.
 
     A justified line is often shown in several runs, so its closing danda or
     verse number arrives as a run of its own at the same height: "... वीरः
     प्रतिज्ञामनुपालयन्" then "।".  Runs at one height, in one column, are one
     printed line, and are joined left to right in the order the print sets
-    them.  Called after the columns are split, so the two columns of a page --
-    which share every height -- are never joined across."""
+    them.  A join never crosses `edge`, the second column's left edge, because
+    the two columns of a page share every height -- and that holds even on a
+    page whose columns were not split, where the lines are still interleaved."""
+    def crosses(a, b):          # the two columns of a page share every height
+        return edge is not None and (a[1] < edge) != (b[1] < edge)
     out = []
     for row in lines:
-        if out and abs(out[-1][0] - row[0]) <= tol:
-            y, x, t, z = out[-1]
-            out[-1] = (y, x, t + row[2], max(z, row[3]))
+        if out and abs(out[-1][0] - row[0]) <= tol and not crosses(out[-1], row):
+            a = list(out[-1])
+            a[2] += row[2]; a[3] = max(a[3], row[3])
+            out[-1] = tuple(a)
         else:
             out.append(row)
     return out
@@ -213,7 +264,7 @@ def page_lines(c2u, pg, mode="mulam", verse=None, comm=None):
     The size is the largest the line carries: it says whether the line is a
     plate caption or a display heading rather than text (see display_page)."""
     wanted = []
-    for x, y, run in placed_runs(c2u, pg):
+    for i, (x, y, run) in enumerate(placed_runs(c2u, pg)):
         keep = [(f, g) for f, g, z in run
                 if wanted_glyph(c2u, f, z, mode, verse, comm)]
         if not keep:
@@ -222,15 +273,17 @@ def page_lines(c2u, pg, mode="mulam", verse=None, comm=None):
         if text.strip():
             size = max(z for f, g, z in run
                        if wanted_glyph(c2u, f, z, mode, verse, comm))
-            wanted.append((round(y, 1), round(x, 1), text, size))
+            wanted.append((round(y, 1), round(x, 1), text, size, i))
     seen = set(); uniq = []                      # collapse fake-bold overprints
-    for y, x, t, z in wanted:
+    for y, x, t, z, i in wanted:
         if (y, x, t) in seen: continue
-        seen.add((y, x, t)); uniq.append((y, x, t, z))
+        seen.add((y, x, t)); uniq.append((y, x, t, z, i))
     uniq.sort(key=lambda r: (-r[0], r[1]))
-    box = pg.mediabox
-    cols = columns(uniq, (float(box.left) + float(box.right)) / 2)
-    return join_runs(cols)
+    mid = (float(pg.mediabox.left) + float(pg.mediabox.right)) / 2
+    body, foot = footer(uniq, mid)               # the colophon under both columns
+    edge = column_edge(body, mid)
+    rows = join_runs(columns(body, mid), edge) + join_runs(foot, edge)
+    return [(y, x, t, z) for y, x, t, z, i in rows]
 
 
 def plate_image(pg):
@@ -311,7 +364,8 @@ def front_pages(folios, n_pages):
 
 
 DIGITS = "०१२३४५६७८९0123456789"
-NUMBER_ONLY = re.compile("^[" + DIGITS + "।॥\u0970 ]+$")
+NUMBER_ONLY = re.compile("^(?=[^" + DIGITS + "]*[" + DIGITS + "]|.?.?$)"
+                         "[" + DIGITS + "।॥\u0970 ]+$")
 
 
 def fold_numbers(body):
