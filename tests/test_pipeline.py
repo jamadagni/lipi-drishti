@@ -230,7 +230,7 @@ def test_bad_image_data_falls_back_to_images(tmp_path, monkeypatch):
     _pdf(pdf, 12)
     real = vision.Client
     monkeypatch.setattr(vision, "Client", lambda project=None: real(session_factory=FakeSession))
-    monkeypatch.setattr(vision, "rasterise", lambda path, n, **k: (str(n).encode(), 300))
+    monkeypatch.setattr(vision, "rasterise", lambda path, n, **k: (str(n).encode(), "300dpi"))
     FakeSession.calls, FakeSession.fail_page, FakeSession.bad_image_pages = [], None, range(1, 13)
     try:
         main(["ocr", str(pdf), "--out", str(tmp_path / "bk"), "--workers", "1"])
@@ -306,3 +306,19 @@ def test_server(book):
     finally:
         srv.shutdown()
 
+
+@pytest.mark.skipif(not shutil.which("pdfimages") or not shutil.which("pdftocairo"), reason="poppler not installed")
+def test_rasterise_keeps_the_scans_own_resolution(tmp_path):
+    PIL = pytest.importorskip("PIL.Image")
+    img2pdf = pytest.importorskip("img2pdf")
+    im = PIL.new("1", (1781, 2713), 1)  # a 1-bit scan stored as 1 pixel = 1 point
+    for x in range(100, 1600):
+        im.putpixel((x, 500), 0)
+    tif, pdf = tmp_path / "s.tif", tmp_path / "s.pdf"
+    im.save(tif, compression="group4", dpi=(72, 72))
+    pdf.write_bytes(img2pdf.convert(str(tif)))
+    assert vision.page_scan(pdf, 1) == (72.0, 1, "gray")
+    data, how = vision.rasterise(pdf, 1)
+    assert how == "72dpi-png" and data[:8] == b"\x89PNG\r\n\x1a\n"
+    out = PIL.open(io.BytesIO(data))
+    assert out.size == (1781, 2713)
