@@ -22,7 +22,7 @@ A book is a folder, normally `books/<id>/`:
 There is one exception: `context.pageNumber` is set to the absolute PDF page. A `files:annotate` call numbers
 pages within its chunk; an import of a PDF split into parts keeps the part's number as `partPageNumber`.
 `manifest.json` → `pages` records how each page was obtained (`pdf:1-5` = chunk, `image:300dpi` =
-rasterised because it was too large, `import`).
+rasterised because it was too large or Vision could not decode its scan inside a PDF, `import`).
 
 ## ocr.json.gz (`lipi-drishti/ocr@1`)
 
